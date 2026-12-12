@@ -14679,7 +14679,12 @@ for (const btn of document.querySelectorAll("[data-local-admin]")) {
 }
 
 for (const btn of document.querySelectorAll(".tab-btn, .site-brand-btn[data-tab]")) {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab, { syncHash: true }));
+  btn.addEventListener("click", () => {
+    if (btn.dataset.tab === "catalog" && state.activeTab === "catalog") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    switchTab(btn.dataset.tab, { syncHash: true });
+  });
 }
 
 for (const btn of document.querySelectorAll("[data-admin-tab]")) {

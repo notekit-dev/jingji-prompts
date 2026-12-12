@@ -1572,10 +1572,27 @@ test("browser UI: online mode dual-shell (topbar + 4-col free footer, email OTP,
     const narrow = await browser.evalJs(`
       document.querySelector('.tab-btn[data-tab="catalog"]').click();
       await new Promise(r => setTimeout(r, 200));
+      const tabs = [...document.querySelectorAll('.site-nav [role="tab"]')];
+      const catalog = tabs.find(btn => btn.dataset.tab === 'catalog');
+      const firstCard = document.querySelector('#catalog-grid .entry-card');
+      window.scrollTo(0, 420);
+      const readingY = window.scrollY;
+      document.querySelector('#nav-tab-intro').click();
+      catalog.click();
+      const restoredY = window.scrollY;
+      catalog.click();
       return {
+        tabOrder: tabs.map(btn => btn.dataset.tab),
+        readingY, restoredY, reselectedY: window.scrollY,
+        sameCard: firstCard !== null && document.querySelector('#catalog-grid .entry-card') === firstCard,
         overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
       };
     `);
+    assert.deepEqual(narrow.tabOrder, ["catalog", "studio", "tasks", "admin", "intro"]);
+    assert.ok(narrow.readingY > 0);
+    assert.equal(narrow.restoredY, narrow.readingY);
+    assert.equal(narrow.reselectedY, 0);
+    assert.ok(narrow.sameCard);
     assert.equal(narrow.overflowX, false);
 
     assert.deepEqual(browser.pageErrors, []);
