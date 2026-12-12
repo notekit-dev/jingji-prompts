@@ -7,7 +7,7 @@ where node >nul 2>nul
 if errorlevel 1 (
   echo.
   echo [提示] 未检测到 Node.js 运行环境。
-  echo 请前往 https://nodejs.org/ 下载安装 Node.js 22 或 24 LTS 版本，安装完成后重新双击本文件即可启动。
+  echo 请前往 https://nodejs.org/ 下载安装 Node.js 22.13 或更高版本，安装完成后重新双击本文件即可启动。
   echo.
   pause
   exit /b 1

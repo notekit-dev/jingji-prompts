@@ -1,3 +1,4 @@
+import { LOCAL_SAMPLES } from "./local-samples.mjs";
 import crypto from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import {
@@ -16,6 +17,7 @@ export const VALID_CATEGORIES = new Set([
 ]);
 
 const SEED_ENTRIES = [
+  /* ONLINE_ONLY_START */
   {
     id: "seed_char_jianzong",
     title: "青岚剑宗 · 冰蓝仙门少年",
@@ -168,7 +170,33 @@ const SEED_ENTRIES = [
     images: [],
     meta: {},
   },
+  /* ONLINE_ONLY_END */
 ];
+
+// Fingerprints of untouched V2.0.0 examples, including their prompts, titles and image references.
+const legacySampleDigests = {
+  seed_char_jianzong: "4e5fd86dbded737be598abc9466e177b55d28dd5acd2bf060a5a1db6e176585a",
+  seed_char_academy: "314ebf5925324f0607d7efbd8c1ad05e97daf95ed2847cd69ebfd8ad7de799c5",
+  seed_monster_xuanlin: "50a46869bd6f5b7b9baa50b6a6b78ff97b0af8f8e1df4e551220e092cf916812",
+  seed_monster_chiyan: "f3591af01a065c5f4a98da907acace9a082c207f0bb15d7f457af59c1374a145",
+  seed_scene_rainroof: "e301c80da08c253fbb554bbc81035e527ed80457f746c7a44a16dfd97329ec60",
+  seed_prop_sword: "2ef4120f130d9222c76f4f140434668618d832a26172e32ff51753ed8acb5bf9",
+  seed_film_combat: "10d7fe895f99de9a237248bcda665efa7aedf698d2928cfc67144a80ca1394b3",
+  seed_voice_calm: "7bffc6e94f7edd8587532585c2e444833876573d7d6243cbe60f9408409f4ee4",
+};
+
+const seedColumns = [
+  "title", "category", "theme", "gender", "age_band", "style", "model", "model_version",
+  "layout_id", "summary", "prompt", "notes", "variants_json", "images_json", "meta_json",
+];
+
+function seedValues(item) {
+  return [
+    item.title, item.category, item.theme, item.gender || "", item.ageBand || "", item.style,
+    item.model, item.modelVersion, item.layoutId, item.summary, item.prompt, item.notes,
+    JSON.stringify(item.variants || []), JSON.stringify(item.images || []), JSON.stringify(item.meta || {}),
+  ];
+}
 
 function safeJsonParse(raw, fallback) {
   try {
@@ -522,42 +550,50 @@ export function createStore(dbPath, { mode = "local" } = {}) {
   }
 
   function seedIfFirstBoot() {
-    if (getSetting("seed_v1_done", false)) return;
-    const countRow = db.prepare("SELECT COUNT(*) AS n FROM entries").get();
-    if (Number(countRow?.n || 0) === 0) {
-      const baseTime = Date.now() - SEED_ENTRIES.length * 1000;
-      const stmt = db.prepare(`
-        INSERT INTO entries(
-          id, title, category, theme, gender, age_band, style, model, model_version,
-          layout_id, summary, prompt, notes, variants_json, images_json, meta_json,
-          published, moderation_status, revision, author_username, likes_count, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'approved', 1, 'studio', 0, ?, ?)
-      `);
-      SEED_ENTRIES.forEach((item, idx) => {
-        const ts = baseTime + idx * 1000;
-        stmt.run(
-          item.id,
-          item.title,
-          item.category,
-          item.theme,
-          item.gender,
-          item.ageBand,
-          item.style,
-          item.model,
-          item.modelVersion,
-          item.layoutId,
-          item.summary,
-          item.prompt,
-          item.notes,
-          JSON.stringify(item.variants || []),
-          JSON.stringify(item.images || []),
-          JSON.stringify(item.meta || {}),
-          ts,
-          ts
-        );
-      });
+    const local = mode !== "online";
+    const marker = local ? "local_samples_v2_done" : "seed_v1_done";
+    if (getSetting(marker, false)) return;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const firstBoot = !getSetting("seed_v1_done", false);
+      if (firstBoot && !db.prepare("SELECT 1 FROM entries LIMIT 1").get()) {
+        const items = local ? LOCAL_SAMPLES : SEED_ENTRIES;
+        const insert = db.prepare(`
+          INSERT INTO entries (id, ${seedColumns.join(", ")}, created_at, updated_at)
+          VALUES (?, ${seedColumns.map(() => "?").join(", ")}, ?, ?)
+        `);
+        const baseTime = Date.now() - items.length * 1000;
+        items.forEach((item, index) => {
+          const time = baseTime + index * 1000;
+          insert.run(item.id, ...seedValues(item), time, time);
+        });
+      } else if (local && !firstBoot && !getSetting(marker, false)) {
+        // Only refresh original example content. Renamed, edited or deleted cards belong to the user.
+        const lookup = db.prepare(`SELECT ${seedColumns.join(", ")} FROM entries
+          WHERE id = ? AND author_username = 'studio' AND published = 1 AND revision = 1`);
+        const update = db.prepare(`UPDATE entries SET ${seedColumns.map(column => column + " = ?").join(", ")} WHERE id = ?`);
+        const retire = db.prepare(`DELETE FROM entries WHERE id = ? AND likes_count = 0
+          AND NOT EXISTS (SELECT 1 FROM entry_favorites WHERE entry_id = entries.id)
+          AND NOT EXISTS (SELECT 1 FROM entry_likes WHERE entry_id = entries.id)
+          AND NOT EXISTS (SELECT 1 FROM custom_parts WHERE source_ref = entries.id)
+          AND NOT EXISTS (SELECT 1 FROM ai_tasks WHERE published_entry_id = entries.id)`);
+        for (const [id, expected] of Object.entries(legacySampleDigests)) {
+          const row = lookup.get(id);
+          if (!row) continue;
+          const content = JSON.stringify(seedColumns.map(column => row[column]));
+          if (crypto.createHash("sha256").update(content).digest("hex") !== expected) continue;
+          const next = LOCAL_SAMPLES.find(item => item.id === id);
+          if (next) update.run(...seedValues(next), next.id);
+          else retire.run(id);
+        }
+      }
+      setSetting("seed_v1_done", true);
+      if (local) setSetting(marker, true);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
     }
-    setSetting("seed_v1_done", true);
   }
 
   seedIfFirstBoot();

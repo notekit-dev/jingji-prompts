@@ -7862,6 +7862,14 @@ dialog.img-viewer-dialog:focus-visible {
   color: var(--muted);
 }
 
+.guide-layout-examples:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 12px;
+}
+.guide-layout-examples figure { margin: 0; }
+.guide-layout-examples img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.guide-layout-examples figcaption { margin-top: 4px; font-size: 12px; color: var(--muted); }
 .guide-module-points {
   margin: 0;
   padding-left: 18px;

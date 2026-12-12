@@ -306,7 +306,7 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     // 1. Dual-shell check: local left sidebar visible, topbar & online footer hidden, zero broken images
     const init = await browser.evalJs(`
       for (let i = 0; i < 50; i++) {
-        if (document.querySelectorAll('#catalog-grid .entry-card').length >= 8) break;
+        if (document.querySelectorAll('#catalog-grid .entry-card').length >= 6) break;
         await new Promise(r => setTimeout(r, 60));
       }
       const cards = [...document.querySelectorAll('#catalog-grid .entry-card')];
@@ -328,8 +328,8 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     assert.equal(init.sidebarVisible, true);
     assert.equal(init.topbarHidden, true);
     assert.equal(init.footerHidden, true);
-    assert.equal(init.localCatCount, 7);
-    assert.equal(init.cardCount, 8);
+    assert.equal(init.localCatCount, 5);
+    assert.equal(init.cardCount, 6);
     assert.ok(init.imgCount >= 4);
     assert.equal(init.brokenImgs, 0);
     assert.equal(init.hasForbiddenWords, false);
@@ -338,16 +338,16 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     const continuity = await browser.evalJs(`
       window.scrollTo(0, 140);
       const cards = [...document.querySelectorAll('#catalog-grid .entry-card')];
-      const cardBefore = cards.find(c => c.querySelector('.entry-title')?.textContent?.includes('玄鳞'));
+      const cardBefore = cards.find(c => c.querySelector('.entry-title')?.textContent?.includes('金纹银鬃狮'));
       const scrollBefore = window.scrollY;
       cardBefore.querySelector('.btn-like').click();
       cardBefore.querySelector('.btn-fav').click();
       await new Promise(r => setTimeout(r, 300));
-      const cardAfter = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('玄鳞'));
+      const cardAfter = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('金纹银鬃狮'));
       const activeBadge = document.querySelector('#local-sidebar .local-nav-item.active .local-nav-count');
       const hasSidebarFav = Boolean(document.querySelector('#local-sidebar [data-local-fav]'));
       const favFilterBtnText = document.querySelector('#btn-filter-fav')?.textContent?.trim() || '';
-      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗'));
+      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙'));
       const charCardChips = [...(charCard?.querySelectorAll('.entry-meta-chip') || [])].map(s => s.textContent.trim());
       charCard?.querySelector('.entry-thumb-wrap')?.click();
       await new Promise(r => setTimeout(r, 150));
@@ -355,11 +355,11 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       const detailHasAuthorTag = detailChips.some(t => t.startsWith('@'));
       const detailDeleteVisible = !document.querySelector('#btn-detail-delete')?.hidden;
       const detailCaptionText = document.querySelector('#detail-img-caption')?.textContent?.trim() || '';
-      // Inline rename catalog entry (青岚剑宗) and verify keyed DOM card updates cleanly
+      // Inline rename catalog entry (绯缎白裙) and verify keyed DOM card updates cleanly
       document.querySelector('#btn-entry-rename')?.click();
       await new Promise(r => setTimeout(r, 60));
       const renameInp = document.querySelector('#entry-rename-input');
-      renameInp.value = '青岚剑宗 · 冰蓝仙门少年（改名验真）';
+      renameInp.value = '绯缎白裙 · 正脸与全身三视图（改名验真）';
       document.querySelector('#btn-entry-rename-save')?.click();
       for (let i = 0; i < 30; i++) {
         if (document.querySelector('#entry-modal-title')?.textContent?.includes('改名验真')) break;
@@ -370,10 +370,10 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       // Restore clean title
       document.querySelector('#btn-entry-rename')?.click();
       await new Promise(r => setTimeout(r, 50));
-      renameInp.value = '青岚剑宗 · 冰蓝仙门少年';
+      renameInp.value = '绯缎白裙 · 正脸与全身三视图';
       document.querySelector('#btn-entry-rename-save')?.click();
       for (let i = 0; i < 30; i++) {
-        if (document.querySelector('#entry-modal-title')?.textContent?.trim() === '青岚剑宗 · 冰蓝仙门少年') break;
+        if (document.querySelector('#entry-modal-title')?.textContent?.trim() === '绯缎白裙 · 正脸与全身三视图') break;
         await new Promise(r => setTimeout(r, 50));
       }
       document.querySelector('#modal-entry')?.close();
@@ -409,8 +409,8 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     assert.equal(continuity.activeBadgeColor, "rgb(255, 255, 255)", "Active sidebar count badge must stay crisp white in light mode");
     assert.equal(continuity.hasSidebarFav, false, "Standalone sidebar Favorites item must be removed");
     assert.ok(continuity.favFilterBtnText.includes("(1)"), `Top favorites filter button must show live count (1), got: ${continuity.favFilterBtnText}`);
-    assert.equal(continuity.charCardLastChip, "GPT Image 2.5", "Model name must be the last tag on catalog cards");
-    assert.equal(continuity.detailLastChip, "GPT Image 2.5", "Model name must be the last tag in entry detail modal");
+    assert.equal(continuity.charCardLastChip, "GPT Image 2", "Model name must be the last tag on catalog cards");
+    assert.equal(continuity.detailLastChip, "GPT Image 2", "Model name must be the last tag in entry detail modal");
     assert.equal(continuity.detailHasAuthorTag, false, "Entry detail modal must NOT display redundant @studio author chip");
     assert.equal(continuity.detailDeleteVisible, true, "Entry detail modal must show Delete Card button for local owner");
     assert.ok(!continuity.detailCaptionText.includes("×") && !continuity.detailCaptionText.includes("1K"), `Detail image caption must omit pixel dimensions and 1K, got: ${continuity.detailCaptionText}`);
@@ -425,7 +425,7 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       const inp = document.querySelector('#catalog-search');
       inp.focus();
       inp.dispatchEvent(new CompositionEvent('compositionstart'));
-      inp.value = '玄鳞';
+      inp.value = '金纹银鬃狮';
       inp.setSelectionRange(0, 2);
       inp.dispatchEvent(new InputEvent('input'));
       inp.dispatchEvent(new CompositionEvent('compositionend'));
@@ -539,10 +539,10 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
 
     // 4b. Trait provenance loop: extract from seed_char_jianzong -> catalog badge + partsFilter -> Admin Parts slot pills, source jump & inline edit -> Studio Step 2 option thumb + Source Card button
     const provRes = await browser.evalJs(`
-      // Extract & save parts from 青岚剑宗 detail modal
+      // Extract & save parts from 绯缎白裙 detail modal
       document.querySelector('[data-local-cat="character"]').click();
       await new Promise(r => setTimeout(r, 250));
-      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗'));
+      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙'));
       charCard.querySelector('.entry-thumb-wrap').click();
       await new Promise(r => setTimeout(r, 150));
       document.querySelector('#btn-detail-learn').click();
@@ -696,10 +696,10 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
         }
       }
 
-      // Two-step entry delete in detail modal on a seed card (use seed_voice_calm)
-      document.querySelector('[data-local-cat="voice"]').click();
+      // Two-step entry delete in detail modal on a seed card (use the single prop sample)
+      document.querySelector('[data-local-cat="prop"]').click();
       await new Promise(r => setTimeout(r, 250));
-      const voiceCountBefore = document.querySelectorAll('#catalog-grid .entry-card').length;
+      const propCountBefore = document.querySelectorAll('#catalog-grid .entry-card').length;
       document.querySelector('#catalog-grid .entry-card .entry-thumb-wrap')?.click();
       await new Promise(r => setTimeout(r, 150));
       const delBtn = document.querySelector('#btn-detail-delete');
@@ -708,7 +708,7 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       const armedText = delBtn.textContent.trim();
       delBtn.click();
       await new Promise(r => setTimeout(r, 300));
-      const voiceCountAfter = document.querySelectorAll('#catalog-grid .entry-card').length;
+      const propCountAfter = document.querySelectorAll('#catalog-grid .entry-card').length;
 
       return {
         extractedSlotSelectCount,
@@ -735,9 +735,9 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
         extractedBadgeText,
         hasSourcedThumb: Boolean(sourcedOpt?.dataset?.thumb),
         studioSourceOpenedTitle,
-        voiceCountBefore,
+        propCountBefore,
         armedText,
-        voiceCountAfter,
+        propCountAfter,
       };
     `);
     assert.ok(provRes.extractedSlotSelectCount >= 2, "Extraction preview cards must render editable slot dropdowns");
@@ -755,17 +755,17 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     assert.equal(provRes.appendSameCardNode, true, "Slot + Append interaction must preserve keyed DOM card identity");
     assert.ok(provRes.slotPillCount >= 2, "Admin Parts must render slot count pills");
     assert.equal(provRes.sourceBtnVisible, true, "Learned part extracted from catalog card must show source card chip");
-    assert.ok(provRes.jumpedFromPartsTitle.includes("青岚剑宗"), "Clicking source card chip must open original card modal");
+    assert.ok(provRes.jumpedFromPartsTitle.includes("绯缎白裙"), "Clicking source card chip must open original card modal");
     assert.ok(provRes.detailLearnLabelAfter.includes("已拆"), `Detail extract button must reflect extracted count, got: ${provRes.detailLearnLabelAfter}`);
     assert.equal(provRes.editedRowSameNode, true, "Inline edit save must preserve keyed DOM node identity");
     assert.ok(provRes.editedTitle.includes("青岚精修短标"));
     assert.equal(provRes.extractedCardCount, 1);
     assert.ok(provRes.extractedBadgeText.includes("已拆"));
     assert.equal(provRes.hasSourcedThumb, true, "Studio Step 2 sourced ★ part option must carry data-thumb");
-    assert.ok(provRes.studioSourceOpenedTitle.includes("青岚剑宗"), "Studio Step 2 Source Card button must open original card modal");
-    assert.equal(provRes.voiceCountBefore, 1);
+    assert.ok(provRes.studioSourceOpenedTitle.includes("绯缎白裙"), "Studio Step 2 Source Card button must open original card modal");
+    assert.equal(provRes.propCountBefore, 1);
     assert.ok(provRes.armedText.includes("确认删除"));
-    assert.equal(provRes.voiceCountAfter, 0, "Two-step Delete Card must remove entry from catalog");
+    assert.equal(provRes.propCountAfter, 0, "Two-step Delete Card must remove entry from catalog");
 
     // Clear seeded LLM key before Step 5 so Site AI Settings tests the full empty-key error -> fill -> OK flow
     app.ai.saveAdminAiConfig({ clearApiKey: true });
@@ -1029,10 +1029,10 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       const hasOldPartsUseAi = Boolean(document.querySelector('#admin-learn-use-ai'));
       const hasOldRecipeUseAi = Boolean(document.querySelector('#admin-recipe-use-ai'));
 
-      // Distill Master Recipe directly from 青岚剑宗 catalog card (using UI-saved LLM key from Step 5)
+      // Distill Master Recipe directly from 绯缎白裙 catalog card (using UI-saved LLM key from Step 5)
       document.querySelector('[data-local-cat="character"]').click();
       await new Promise(r => setTimeout(r, 250));
-      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗'));
+      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙'));
       charCard.querySelector('.entry-thumb-wrap').click();
       await new Promise(r => setTimeout(r, 150));
       const distillBtnVisible = Boolean(document.querySelector('#btn-detail-distill-recipe') && !document.querySelector('#btn-detail-distill-recipe').hidden);
@@ -1169,13 +1169,14 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
     assert.equal(langToggle.enSidebar.statusPill, "Local Mode · Saved On-Device");
     assert.equal(langToggle.zhBack, "全部设定");
 
-    // 5c. Built-in Guide & FAQ page (8 modules incl. Curation + AI Agent CLI, 10 FAQs, <details> open continuity across language switch, jump action)
+    // 5c. Built-in Guide & FAQ page (8 modules incl. Curation + AI Agent CLI, 11 FAQs, <details> open continuity across language switch, jump action)
     const guideRes = await browser.evalJs(`
       document.querySelector('#local-sidebar [data-local-tab="guide"]').click();
       await new Promise(r => setTimeout(r, 150));
       const panelOpen = !document.querySelector('#panel-guide').hidden;
       const modCount = document.querySelectorAll('#guide-modules-grid .guide-module-card').length;
       const guideText = document.querySelector('#panel-guide')?.textContent || '';
+      const layoutExamples = [...document.querySelectorAll('#guide-modules-grid figure img')].map(img => img.getAttribute('src'));
       const hasCurationGuide = guideText.includes('持续养库') && guideText.includes('jingji-curator/SKILL.md');
       const hasCliGuide = guideText.includes('jingji CLI') && guideText.includes('jingji-studio/SKILL.md');
       const faqList = [...document.querySelectorAll('#guide-faq-list .guide-faq-item')];
@@ -1193,13 +1194,14 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       aiGoBtn?.click();
       await new Promise(r => setTimeout(r, 150));
       const jumpedToAi = !document.querySelector('#panel-admin').hidden && !document.querySelector('#admin-view-ai-config').hidden;
-      return { panelOpen, modCount, hasCurationGuide, hasCliGuide, faqCount: faqList.length, stillOpenEn, enHeroTitle, zhHeroTitle, jumpedToAi };
+      return { panelOpen, modCount, layoutExamples, hasCurationGuide, hasCliGuide, faqCount: faqList.length, stillOpenEn, enHeroTitle, zhHeroTitle, jumpedToAi };
     `);
     assert.equal(guideRes.panelOpen, true);
     assert.equal(guideRes.modCount, 8);
     assert.equal(guideRes.hasCurationGuide, true, "Local guide must include Module 07 Curation & bundled jingji-curator Skill walkthrough");
     assert.equal(guideRes.hasCliGuide, true, "Local guide must include Module 08 AI Agent CLI & jingji-cli Skill walkthrough");
-    assert.equal(guideRes.faqCount, 10);
+    assert.equal(guideRes.faqCount, 11);
+    assert.deepEqual(guideRes.layoutExamples, ["/assets/multiview-character-three.webp", "/assets/multiview-character-seven.webp"]);
     assert.equal(guideRes.stillOpenEn, true, "FAQ <details> DOM node & open state must survive language toggle");
     assert.ok(guideRes.enHeroTitle.includes("Quick-Start Guide"));
     assert.ok(guideRes.zhHeroTitle.includes("使用说明"));
@@ -1307,7 +1309,7 @@ test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layo
       document.querySelector('[data-local-cat=""]').click();
       await new Promise(r => setTimeout(r, 250));
       const mobileBarDisplay = getComputedStyle(document.querySelector('#local-mobile-bar')).display;
-      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗'));
+      const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c => c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙'));
       charCard?.querySelector('.entry-thumb-wrap')?.click();
       await new Promise(r => setTimeout(r, 150));
       const titleRect = document.querySelector('#entry-detail-view .detail-box-title-group')?.getBoundingClientRect();
@@ -2142,11 +2144,11 @@ test("local mode UI: fullscreen in-page image viewer with minimap replaces new-t
     const multiFlow = await browser.evalJs(`
       document.querySelector('#local-side-nav [data-local-cat=""]').click();
       for (let i = 0; i < 50; i++) {
-        if (document.querySelectorAll('#catalog-grid .entry-card').length >= 8) break;
+        if (document.querySelectorAll('#catalog-grid .entry-card').length >= 6) break;
         await new Promise(r => setTimeout(r, 60));
       }
       const charCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c =>
-        c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗')
+        c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙')
       );
       const catalogImgH = charCard.querySelector('.entry-thumb-wrap').getBoundingClientRect().height;
       const catalogBodyH = charCard.querySelector('.entry-body').getBoundingClientRect().height;
@@ -2270,7 +2272,7 @@ test("local mode UI: fullscreen in-page image viewer with minimap replaces new-t
       document.querySelector('#local-side-nav [data-local-cat=""]')?.click();
       await new Promise(r => setTimeout(r, 120));
       const narrowCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find(c =>
-        c.querySelector('.entry-title')?.textContent?.includes('青岚剑宗')
+        c.querySelector('.entry-title')?.textContent?.includes('绯缎白裙')
       );
       narrowCard?.querySelector('.entry-thumb-wrap')?.click();
       for (let i = 0; i < 40; i++) {
@@ -3017,8 +3019,8 @@ test("browser UI: 4-subject Scene (S01-S04) & Prop (P01-P04) Studio, Detail layo
 
       // --- Scene Detail S01 -> S02 -> Send to Studio ---
       await clickCatalogCat('场景');
-      await waitUntil(() => (document.querySelector('#catalog-grid')?.textContent || '').includes('雨夜戏楼飞檐'));
-      const sceneCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find((c) => c.textContent.includes('雨夜戏楼飞檐'));
+      await waitUntil(() => (document.querySelector('#catalog-grid')?.textContent || '').includes('云崖剑殿'));
+      const sceneCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find((c) => c.textContent.includes('云崖剑殿'));
       (sceneCard.querySelector('.entry-info-click') || sceneCard).click();
       await waitUntil(() => document.querySelector('#modal-entry')?.open);
       const sceneSel = document.querySelector('#entry-detail-layout-select');
@@ -3034,8 +3036,8 @@ test("browser UI: 4-subject Scene (S01-S04) & Prop (P01-P04) Studio, Detail layo
 
       // --- Prop Detail -> P02 -> Send to Studio ---
       await clickCatalogCat('道具');
-      await waitUntil(() => (document.querySelector('#catalog-grid')?.textContent || '').includes('寒霜青玉佩剑'));
-      const propCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find((c) => c.textContent.includes('寒霜青玉佩剑'));
+      await waitUntil(() => (document.querySelector('#catalog-grid')?.textContent || '').includes('青瓷金缮寒剑'));
+      const propCard = [...document.querySelectorAll('#catalog-grid .entry-card')].find((c) => c.textContent.includes('青瓷金缮寒剑'));
       (propCard.querySelector('.entry-info-click') || propCard).click();
       await waitUntil(() => document.querySelector('#modal-entry')?.open);
       const propSel = document.querySelector('#entry-detail-layout-select');

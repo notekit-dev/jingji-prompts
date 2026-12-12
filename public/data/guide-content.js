@@ -13,6 +13,19 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
   const isZh = String(locale || "zh").startsWith("zh");
   const showLocalManagement = Boolean(isLocal && canManage);
 
+  const layoutExamples = isLocal ? [
+    {
+      src: "/assets/multiview-character-three.webp",
+      caption: isZh ? "R01 · 正、侧、背全身三视图" : "R01 · Full-body front, side and back",
+      alt: isZh ? "白裙角色从头到脚的三个方向" : "Three full-body views of the same character in a white dress",
+    },
+    {
+      src: "/assets/multiview-character-seven.webp",
+      caption: isZh ? "R09 · 四张脸部特写与三向穿搭" : "R09 · Four face close-ups and three outfit views",
+      alt: isZh ? "左侧四种脸部角度，右侧正侧无头穿搭与保留发型的完整背面" : "Four face angles beside collar-down front and side outfits and a full back view with hair",
+    },
+  ] : [];
+
   if (!isZh) {
     const quickStart = isLocal
       ? [
@@ -21,22 +34,20 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             step: "01",
             title: "Use Immediately — Zero API Key Needed",
             desc: isDesktop
-              ? "Open the app to build your private prompt library, switch 25 layouts across all 4 subjects (12 Character + 5 Monster + 4 Scene + 4 Prop), mix Master Style Recipes & slots, and copy prompts directly into GPT Image, Nano Banana, Jimeng, or Kling."
-              : "Browse 1,800+ curated prompts, switch 25 layouts across all 4 subjects (12 Character + 5 Monster + 4 Scene + 4 Prop), mix 159 Master Style Recipes & slots, and copy prompts directly into GPT Image, Nano Banana, Jimeng, or Kling.",
+              ? "Extract the whole Windows ZIP and open 镜集.exe. First launch and offline use need no account. The public download starts with sample entries."
+              : "Run npm start in the source directory and open the local address printed in the terminal. A new data directory starts with sample entries. Browsing and composing work offline.",
           },
           {
             id: "qs-2",
             step: "02",
-            title: "Optional: Connect Your Own AI Keys",
-            desc: "Add your Yir.ai key in Site AI Settings for direct batch image rendering (live balance shows in the bottom-left corner), and your RunningHub LLM key for AI Draft, Polish, and smart trait extraction.",
+            title: "Compose your first prompt",
+            desc: "Open Prompt Studio, choose Character and a layout, then select Free Local Mix in 05. Generate a candidate and copy its prompt in 06.",
           },
           {
             id: "qs-3",
             step: "03",
-            title: "Grow Private Assets & Connect AI Agents",
-            desc: isDesktop
-              ? "Publish finished renders straight into your private library, extract traits, distill recipes, or let Claude Code / Cursor / Antigravity call jingji.cmd directly. Everything stays 100% inside your local data/ folder."
-              : "Publish finished renders straight into your catalog, extract traits, distill recipes, or automate workflows via jingji CLI & Agent Skills. Everything stays 100% inside your local data/ folder.",
+            title: "Connect a model when you need AI",
+            desc: "In Site AI Settings, save a text key for drafting, trait extraction or recipe distillation, or an image key for rendering. Local keys are encrypted on this computer. Model requests go to the configured provider.",
           },
         ]
       : [
@@ -68,7 +79,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         summary: "Find references fast, inspect HD originals, and adapt any entry's multiview layout without rewriting from scratch.",
         points: isLocal
           ? [
-              "Multi-dimensional filters: combine Category (Characters / Monsters / Scenes / Props / Film Styles / Voices) with Theme, Style, Age, and Model.",
+              "Multi-dimensional filters: combine Category (Characters / Monsters / Scenes / Props) with Theme, Style, Age, and Model.",
               "Fast grid + HD detail: cards load lightweight WebP thumbnails for instant scrolling; clicking a card opens the full-resolution artwork and in-page fullscreen zoom viewer.",
               "Live layout rewriting & card management: inside the detail modal, rename inline (✎), switch between Hero Key Art / 3-View / 4-View / 7-View / Breakdown, delete unwanted cards in two clicks, or send to Studio.",
             ]
@@ -84,11 +95,12 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
       },
       {
         id: "mod-multiview",
+        examples: layoutExamples,
         badge: "02",
         title: "Multiview Turnaround Layouts (25 Sheets Across Characters, Monsters, Scenes & Props)",
         summary: "Why choose a layout first? A consistent sheet layout keeps faces, silhouettes, environments, and prop geometry locked across shots.",
         points: [
-          "Character 12 Sheets (R01–R12): covers 3-View, 4-View, 7-View, Collector Bible, Detail Breakdown, and R12 Hero Key Art.",
+          "For character references, R01 shows a full-body front, side and back. R07, R08 and R09 add two, three or four head close-ups. In those layouts the front and side outfit views start at the collar, while the back keeps the head and hairstyle.",
           "Monster 5 Sheets (M01–M05): covers M01 Single-Creature Hero Key Art plus Turnaround, Head + 3-View, Scale/Claw Breakdown, and Reference Sheet.",
           "Scene 4 Sheets (S01–S04): S01 Wide Cinematic Establishing Shot, S02 4-Angle Spatial Sheet, S03 4-Time Lighting Moods, and S04 Architecture/Terrain Breakdown.",
           "Prop 4 Sheets (P01–P04): P01 Hero Prop Key Art, P02 Standard 3-View, P03 Dual-State Showcase (sheathed/unsheathed, powered/unpowered), and P04 Craft & Structure Exploded Breakdown.",
@@ -103,12 +115,12 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         title: "Master Style Recipes & Aesthetic Flavors",
         summary: "Keep a whole cast in one cohesive art direction instead of random conflicting styles.",
         points: [
-          "What is a Master Style Recipe? It bundles Backdrop Lighting + Color Palette + Core Motif + Rendering Craft into a single one-click preset (159 built-in recipes across 67 Character, 30 Monster, 31 Scene, and 31 Prop styles, each with visual previews).",
+          "A Master Style Recipe combines lighting, palette, motifs and materials. The recipes available depend on the library you have installed or imported.",
           "Use Aesthetic Flavors to fine-tune rendering mood (e.g., Gongbi ink, dark gothic, quiet luxury, film grain) without overwriting your subject's structure.",
           "Style Isolation & AI Style-Convert (All): Master Recipes strictly follow your selected Theme & Art Style by default. Once a text LLM key is configured, an '✨ AI Convert (All)' checkbox automatically appears (hidden when no key is set) — checking it shows all recipes (native style pinned first, cross-style cards badged ✨ AI→Realism), and checking EITHER this box OR bottom AI Draft automatically runs AI Draft with cross-style translation and realism compliance checks.",
           showLocalManagement
-            ? "Have a prompt with a gorgeous art style? Open Master Recipes Manager to distill it into a reusable recipe card for Character, Monster, Scene, or Prop."
-            : "Apply a recipe first, then randomize slots in Step 2 to generate a matching cast, set of scenes, or prop collection.",
+            ? "Distill a catalog entry or render using a text model. Save the draft, generate a sample using your image key, then publish the recipe for reuse in Studio."
+            : "Apply a recipe first, then randomize slots in the outfit section to generate a matching cast, set of scenes, or prop collection.",
         ],
         tip: "Click 'Show all' on the recipe strip in Step 2 to browse all visual previews for the currently active subject (Character / Monster / Scene / Prop).",
         action: showLocalManagement
@@ -118,21 +130,22 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
       {
         id: "mod-studio",
         badge: "04",
-        title: isLocal ? "Prompt Studio 4-Step Workflow" : "Prompt Studio 3-Step Composition Workflow",
+        title: isLocal ? "Prompt Studio from layout to candidates" : "Prompt Studio 3-Step Composition Workflow",
         summary: "Go from a rough idea to 1–4 polished, ready-to-render prompt sheets in under a minute.",
         points: isLocal
           ? [
-              "Step 1 — 4-Subject Mode & Layout: switch freely between Character (12), Monster (5), Scene (4), and Prop (4), then pick your turnaround or key-art layout.",
-              "Step 2 — Aesthetic & 8/7/6-Slot Mixer: pick a Master Recipe, lock slots you want to keep (🔒), toggle '+ Append' multi-select to stack presets, and click Randomize or Draw 4 Cards to remix only unlocked slots.",
-              "Step 3 — Candidate Cards: open any card to switch multiview layouts (R01–R12 / M01–M05 / S01–S04 / P01–P04) and E00–E36 character expressions (including E00 No Expression neutral baseline with automatic inline expression cleanup, and close-up-only scoping on turnaround sheets), tweak wording, copy the prompt directly, or select multiple cards to preview estimated batch cost and render.",
-              "Step 4 — Generation History: monitor live progress, retry failed tasks in-place, download originals, or publish winners straight to your Catalog.",
+              "01 · Choose a subject and layout. 02 · Pick a Master Style Recipe for its palette, materials and lighting.",
+              "03 · Open the outfit controls. For example, lock Hair and use Randomize to change the unlocked clothing and accessories.",
+              "04 · Characters have 36 expressions (E01–E36), plus E00 for a neutral reference. R09 applies the expression to the face close-ups.",
+              "05 · Choose Free Local Mix and generate candidates. 06 · Select a candidate to edit or copy its prompt. Image rendering uses your own image key.",
+              "Monster, Scene and Prop omit the expression section. Generate in 04 and review candidates in 05. Rendered tasks appear in Generation History.",
             ]
           : [
               "Step 1 — 4-Subject Mode & Layout: switch freely between Character (12), Monster (5), Scene (4), and Prop (4), then pick a turnaround layout or hero key art preset.",
               "Step 2 — Aesthetic & 8/7/6-Slot Mixer: pick a Master Recipe, lock slots you want to keep (🔒), toggle '+ Append' multi-select, and click Draw 4 Cards to remix only unlocked slots.",
               "Step 3 — Refine & Copy: open any candidate card to fine-tune wording, switch layouts cleanly, and copy the complete prompt into GPT Image, Nano Banana, Jimeng, or Kling.",
             ],
-        tip: "Lock Hair + Demeanor while leaving Clothing unlocked to generate multiple outfits for the exact same character.",
+        tip: "Lock the hairstyle and change the clothing to make another outfit for the same character.",
         action: { type: "tab", target: "studio", label: "Go to Prompt Studio" },
       },
     ];
@@ -161,13 +174,13 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           id: "mod-parts",
           badge: "06",
           title: "Trait Library: Extracting Reusable Parts from Prompts",
-          summary: "Turn any great prompt you find or write into permanent building blocks for Step 2 Studio.",
+          summary: "Turn any great prompt you find or write into permanent building blocks for the outfit section.",
           points: [
             "Paste a character, monster, scene, or prop prompt into Trait Library (or click 'Extract Traits' right inside any Catalog or Task detail modal).",
-            "Click Extract Traits: with an LLM key it parses intelligently; without a key it runs the built-in offline rule parser automatically.",
+            "Extract Traits uses the configured text model. Review the proposed parts and save the ones you want to reuse.",
             "Review & edit short labels, check the traits you want, and click Save to Library.",
             "Manage & trace provenance: filter by subject & per-slot count pills to spot empty slots, click a trait's Source chip to jump back to its original card, or click Edit to tweak its slot/label/text in place.",
-            "Instant visual preview in Step 2: saved traits appear with a ★ badge plus source card thumbnail in Step 2 dropdowns, and selecting one reveals a 'Source' button to inspect the original artwork.",
+            "Saved traits appear with a ★ badge plus source card thumbnail in the outfit dropdowns in 03, and selecting one reveals a 'Source' button to inspect the original artwork.",
           ],
           tip: "Switch the subject selector to Character / Monster / Scene / Prop before extracting so traits map accurately to 8 character, 7 monster, 6 scene, or 6 prop slots.",
           action: { type: "admin", target: "parts", label: "Open Trait Library" },
@@ -176,10 +189,10 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           id: "mod-curation",
           badge: "07",
           title: "Growing Your Library: Manual Curation & AI Skill Automation",
-          summary: "Turn inspiring characters, creatures, or art-direction notes into organized entries, Step 2 traits, and Master Recipes — manually or automatically via AI Agent Skills.",
+          summary: "Turn inspiring characters, creatures, or art-direction notes into organized entries, outfit traits, and Master Recipes — manually or automatically via AI Agent Skills.",
           points: [
             "Ordinary Entry (Character / Monster / Scene / Prop): Best for a concrete finished design with clean prompt & artwork. Open 'Entries' → '+ New Entry', attach images, fill theme/style/tags, and save directly into your local library (no review queue).",
-            "Trait Library Extraction: When a character or monster has standout hair, merged complete outfit, accessories, color-tone surface, or scales/horns, extract it in 'Trait Library' so Step 2 grows every time you curate.",
+            "Trait Library Extraction: When a character or monster has standout hair, merged complete outfit, accessories, color-tone surface, or scales/horns, extract it in 'Trait Library' so the outfit library grows every time you curate.",
             "Master Style Recipe Distillation: When the real gem is a transferable art style, lighting, craft texture, or 5-color palette (that works on any subject), open 'Master Recipes' → paste & distill (or click 'Save as Recipe' in Studio) — new recipes save as Draft/Pending first, and become publishable once at least 1 visual sample is generated in Master Recipes (you can optionally set ephemeral Preview Sample gender — Auto / Female / Male / Both — age band, or a short subject note without locking the recipe itself).",
             isDesktop
               ? "AI Agent Curation Skill: Load agent-skills/jingji-curator/SKILL.md into Claude Code / Cursor / Codex / Antigravity to clean, deduplicate, upload local images via jingji.cmd, and save entries, traits, or recipes automatically (see agent-skills/使用说明.txt)."
@@ -212,7 +225,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           {
             id: "faq-no-key",
             q: "Can I use this tool without configuring any API key?",
-            a: "Yes! Browsing your library, viewing HD sheets, switching multiview layouts, applying Master Recipes, locking/randomizing 8/7 slots, and copying prompts work 100% without any API key.",
+            a: "Yes! Browsing your library, viewing HD sheets, switching multiview layouts, applying Master Recipes, locking and randomizing outfit or subject slots, and copying prompts work 100% without any API key.",
           },
           ...(showLocalManagement
             ? [
@@ -229,17 +242,17 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
                 {
                   id: "faq-retry",
                   q: "Will clicking Retry on a failed image create duplicate cards or double-charge?",
-                  a: "No. Retrying a failed task updates the exact same card in place (Failed → Generating → Done) and sends a fresh Idempotency-Key so you won't get clutter cards or accidental duplicate charges.",
+                  a: "Retry reuses the failed task card and submits a new provider request. If the previous request timed out, check its status with the provider before retrying. The provider determines the actual charges.",
                 },
                 {
                   id: "faq-price",
                   q: "How is the batch estimated cost calculated? Is the bottom-left balance real?",
-                  a: "Batch estimates multiply the selected card count by each model's 1K/2K/4K lowest available channel price auto-fetched from Yir.ai in Site AI Settings. The bottom-left Account Balance queries your real live available balance directly from Yir.ai and refreshes automatically after each finished render.",
+                  a: "The estimate uses the selected count, model, resolution and available price data. Refresh prices or your image gateway balance in the app. Refer to the provider for actual charges.",
                 },
                 {
                   id: "faq-parts",
                   q: "Where do extracted traits go after I save them in Trait Library, and can I trace their original cards?",
-                  a: "They immediately appear with a ★ prefix (and source thumbnail when extracted from a catalog card) inside Prompt Studio Step 2, with a quick 'Source' button to open the original artwork. In the Catalog, cards show an 'N traits' badge and you can filter Not Extracted vs Extracted.",
+                  a: "They immediately appear with a ★ prefix (and source thumbnail when extracted from a catalog card) inside the outfit section in 03, with a quick 'Source' button to open the original artwork. In the Catalog, cards show an 'N traits' badge and you can filter Not Extracted vs Extracted.",
                 },
                 {
                   id: "faq-curator-skill",
@@ -256,13 +269,20 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
               ]
             : []),
           {
+            id: "faq-catalog-pack",
+            q: "How do I add a separate catalog pack to my library?",
+            a: isDesktop
+              ? "Close JingJi and extract the pack next to the desktop folder. Run 合并导入到镜集桌面版.bat from the pack. You can also drag the folder containing jingji-core.exe onto that BAT. Existing IDs are skipped."
+              : 'Stop the local server and run npm run import:catalog -- "path/to/extracted-pack" from the source project. If you use a custom data directory, supply it as the second argument.',
+          },
+          {
             id: "faq-backup",
             q: isDesktop
               ? "How do I back up my private library or keep my data when upgrading Desktop Edition?"
               : "Will closing the black terminal window erase my data? How do I back up?",
             a: isDesktop
-              ? "All your private prompts, images, favorites, custom recipes, learned traits, and encrypted API keys stay strictly inside the local data/ folder next to 镜集.exe. Back up or keep your data/ folder when replacing executables to upgrade cleanly."
-              : "Never. All entries, generated images, favorites, custom recipes, learned traits, and encrypted API keys live inside the data/ folder. Back up or keep your data/ folder when upgrading to preserve everything.",
+              ? "Close the app and back up the entire data folder, including .secret. Windows first uses data next to the executable. If that location is not writable, it uses %LOCALAPPDATA%\\JingJiPrompts\\data. Restore the backup before launching on the new computer."
+              : "Stop the local server and back up the entire data directory, including .secret and media. The default is data in the project directory. Restore the same directory when upgrading.",
           },
           {
             id: "faq-port",
@@ -301,7 +321,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
       heroBadge: "Beginner Guide & FAQ",
       heroTitle: "Quick-Start Guide & Feature Walkthrough",
       heroDesc: isLocal
-        ? "Everything explained in plain language: multiview turnaround sheets, Master Style Recipes, Prompt Studio remixing, Trait Extraction, Site AI setup, and AI Agent CLI automation."
+        ? "Start with your first prompt, then learn to switch layouts, lock outfits, distill recipes and back up your library. To switch between English and Simplified Chinese, open the profile card at the bottom of the sidebar and choose Language."
         : "Learn how to browse the curated library, switch multiview layouts, apply Master Style Recipes, and assemble production-ready prompts in minutes.",
       jumpQuick: "30s Quick Start",
       jumpModules: "Feature Walkthrough",
@@ -322,24 +342,22 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         {
           id: "qs-1",
           step: "01",
-          title: "零配置也能立刻上手",
+          title: "打开本地工作台",
           desc: isDesktop
-            ? "打开工作台即可维护本地私有设定库、切换 25 套四主体版式（角色 12 + 怪物 5 + 场景 4 + 道具 4）、套用大师美学配方与 8/7/6 栏拼词，一键复制到即梦 / 可灵 / GPT / Nano Banana 出图。"
-            : "无需填写任何 API Key：直接浏览 1,800+ 设定词条、切换 25 套四主体版式（角色 12 + 怪物 5 + 场景 4 + 道具 4）、套用 159 套大师配方与 8/7/6 栏拼词，一键复制到即梦 / 可灵 / GPT / Nano Banana 出图。",
+            ? "完整解压 Windows 程序包，双击「镜集.exe」。第一次使用也无需登录。公开下载包提供示例设定，浏览、拼词、收藏和导出可长期离线使用。"
+            : "在源码目录运行 npm start，打开终端显示的本机地址。新数据目录会初始化示例设定。浏览、拼词、收藏和导出可长期离线使用。",
         },
         {
           id: "qs-2",
           step: "02",
-          title: "按需接入本机 AI（直连生图 & 写词）",
-          desc: "想在软件里直接批量出图或让 AI 帮写提示词？打开「站点 AI 设置」填入你自己的 Yir.ai（生图）和 RunningHub（文本写词），测通保存后左下角即可实时查看账户余额。",
+          title: "拼出第一条提示词",
+          desc: "打开「提示词工作台」，选角色和版式，在 05 选择「免费本地拼词」并生成方案，再到 06 复制候选提示词。",
         },
         {
           id: "qs-3",
           step: "03",
-          title: "沉淀私库，并支持 AI Agent 命令行调用",
-          desc: isDesktop
-            ? "满意的生成图一键「发布到设定库」，拆解配件与提炼配方；还可用内置 jingji.cmd 与 agent-skills/ 双技能（创作生图 + 养库学习）让 Claude Code / Cursor / Antigravity 自动协同。全部数据 100% 存本机 data/。"
-            : "满意的生成图一键「发布到设定库」，拆解配件与提炼大师配方；还可通过内置 jingji CLI 与 Agent Skill 让 AI 编程助手自动查库、拼词、出图入库。全部数据 100% 存本机 data/。",
+          title: "需要 AI 时再配置 Key",
+          desc: "在「站点 AI 设置」保存自己的文本 Key，可用 AI 起草、拆配件、提炼配方。需要直接出图时填写生图 Key。Key 在本机加密保存，模型请求直接发给相应服务。",
         },
       ]
     : [
@@ -371,7 +389,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
       summary: "像逛画集一样快速找参考，还能不重写整段词、直接把任意角色改成三视图或七视图。",
       points: isLocal
         ? [
-            "多维联动筛选：左侧选定分类（角色 / 怪物异兽 / 场景 / 道具 / 短片样式 / 音色）后，上方可继续按题材、性别、年龄段、画风、模型精准过滤。",
+            "多维联动筛选：左侧选定分类（角色 / 怪物异兽 / 场景 / 道具）后，上方可继续按题材、性别、年龄段、画风、模型精准过滤。",
             "列表秒开 + 详情全屏看图：列表默认加载轻量 WebP 缩略图不卡顿，点开详情卡片看高清大图并支持页内全屏缩放查看器与鸟瞰图定位。",
             "详情页直接换版式、改名与管理：点开角色、怪物、场景或道具详情后，标题旁点 ✎ 可原地改名，右上角下拉框可直接切换对应主体的多视图或主立绘版式，左下角支持两步确认删除多余卡片，点「送入工作台」自动进入对应主体继续逐槽修改。",
           ]
@@ -387,11 +405,12 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
     },
     {
       id: "mod-multiview",
+      examples: layoutExamples,
       badge: "02",
       title: "四主体 25 套多视图 / 拆解版式怎么选？",
       summary: "角色、怪物、场景、道具都怕「换个镜头就跑偏」，先在步骤 1 选对多视图或主立绘版式就是锁一致性的第一步。",
       points: [
-        "角色 12 套（R01–R12）：覆盖标准三视图、四视图、七视图、典藏全案设定集、细节拆解板与 R12 单人主立绘。",
+        "角色共有 12 套版式。R01 是完整的正、侧、背全身三视图。R07 五视图、R08 六视图、R09 七视图分别配 2、3、4 张头部特写，正面与侧面从领口起展示无头穿搭，背面保留完整发型。",
         "怪物 5 套（M01–M05）：涵盖 M01 单主体电影主立绘、三视图、头胸+三视图、鳞甲利爪拆解板与档案设定图。",
         "场景 4 套（S01–S04）：S01 广角概念主图、S02 四机位空间设定板、S03 四时段光影氛围板、S04 建筑地貌材质拆解板。",
         "道具 4 套（P01–P04）：P01 道具英雄主图、P02 标准三视图、P03 双态展示板（出鞘/入鞘、充能/休眠等）、P04 工艺结构爆炸拆解板。",
@@ -403,10 +422,10 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
     {
       id: "mod-recipes",
       badge: "03",
-      title: "159 套四主体「大师美学配方」与审美风味怎么用？",
+      title: "大师美学配方如何复用画风？",
       summary: "新手最容易写出「五颜六色塑料感」提示词，套用大师配方能一键把角色、怪物、场景与道具的光影、配色和高级质感定住。",
       points: [
-        "什么是大师配方：把「展示底调光影 + 克制高级配色 + 核心意象 + 材质渲染词」打包好的成品画风预设（内置 67 套角色 + 30 套怪物 + 31 套场景 + 31 套道具配方，全部带实图预览）。",
+        "每套配方组合了画面的光影、配色、核心意象和材质词。可选配方取决于本机已经安装、提炼或导入的内容。",
         "统一整部作品画风：先选定 1 套大师配方，再去下面抽不同角色穿搭、场景地貌或道具结构，产出的系列设定天然像同一部作品里的。",
         "画风隔离与「✨ AI转画风（全配方）」开关：大师配方默认严格按上方所选题材与画风精准筛选；配置文本大模型 Key 后右上角自动出现「✨ AI转画风（全配方）」勾选框（未填 Key 自动隐藏不打扰），勾选后全显示全部配方（原生置顶、跨画风带「✨ AI转写实」等标签），且与底部「AI 起草」任一勾选即自动走 AI 起草转译并做写实材质合规核查。",
         "多套配方组合与另存：在「存为大师配方」旁勾选「多套组合（最多 3 套）」，可用第 1 套主配方定画风与底调、叠加第 2–3 套工艺词，满意后直接存为新配方。",
@@ -422,21 +441,22 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
     {
       id: "mod-studio",
       badge: "04",
-      title: isLocal ? "提示词工作台：4 步从想法到成图" : "提示词工作台：3 步快速组合电影级提示词",
+      title: isLocal ? "从版式到候选方案" : "提示词工作台：3 步快速组合电影级提示词",
       summary: "不会从零写几百字长提示词也没关系，跟着步骤点点鼠标就能批量出高质量提示词方案。",
       points: isLocal
         ? [
-            "步骤 1（定四主体与版式）：自由切换「角色定制 / 怪物定制 / 场景定制 / 道具定制」，再挑对应多视图或主图版式（共 25 套）；切换任意视图时，系统会自动剥离旧版面编号、画幅比例、分栏与冲突底色，避免新旧版式堆叠冲突。",
-            "步骤 2（调画风、E00–E36 情绪与 8/7/6 栏抽卡）：先套大师配方，角色主体还可直接在「表情情绪」栏选「E00 · 无表情」（自动清理配方/部件残留表情并锁定中性基准）、点选带 E01–E36 编号的视觉卡片或点「展开全部 (36)」原地按 6 组筛选展开（无需二级弹窗），或开启「🎲 批量自动轮换」；AI 起草亦实行表情隔离，正文只写骨相与妆容、出稿后由系统统一插入独立可切换的表情控制行。",
-            "步骤 3（候选卡精修、换多视图/情绪、改名与批量生图）：点击候选卡片可点 ✎ 改名、在头部并排无损切换多视图版面（R01–R12 / M01–M05 / S01–S04 / P01–P04）与 E00–E36 表情情绪（R02–R05 / R10 自动限定仅修改特写、三视图保持中性，切版面时自动重写限定词，选 E00 或切换情绪时自动清理旧正文残留表情短句）、微调文字或一键复制；设定卡与生成记录详情页同样支持多视图与情绪并排无损切换；勾选多张卡片后选生图模型（GPT Image / Nano Banana）与分辨率（1K / 2K / 4K），右侧会实时算出预估费用。",
-            "步骤 4（生成记录闭环）：查看实时出图进度；失败卡片点「重新生成」会在原位置原地重跑不留废卡；满意成品可下载原图或一键「发布到设定库」。",
+            "01 版面与定位选择主体和版式。02 风格选定可以套用已有的大师配方，沿用它的配色、材质和光线。",
+            "03 展开「造型与服装控制」。例如锁定发型，再点「换一批造型」重选未锁的服装、配饰等部位。",
+            "04 是角色专属的「表情与情绪」。E01–E36 共 36 种，另有 E00「无表情」。在 R09 七视图上，表情指令只作用于面部特写。",
+            "05 选择「免费本地拼词」并生成方案。06 在候选卡里精修、复制提示词。配置生图 Key 后，也可在这里提交出图。",
+            "怪物、场景、道具跳过表情区，生成方案与候选区顺延为 04、05。已提交的任务可在「生成记录」查看。",
           ]
         : [
             "步骤 1（定四主体与版式）：自由切换「角色定制 / 怪物定制 / 场景定制 / 道具定制」，再挑对应多视图或主图版式（共 25 套）；切换任意视图时，系统自动剥离冲突旧版式词条，仅保留纯粹主体设定。",
             "步骤 2（调画风 & 8/7/6 栏抽卡）：先套大师配方，再在对应槽位（角色 8 栏 / 怪物 7 栏 / 场景 6 栏 / 道具 6 栏）里挑选或开启「＋叠加」多选；满意的槽位点 🔒 锁住，点「换一批造型」只换未锁部分。",
             "步骤 3（精修与一键复制）：点开任意候选卡片可原地改名、微调正文字段，确认后点「复制提示词」即可直接粘贴到 GPT Image、Nano Banana、即梦、可灵等工具出图。",
           ],
-      tip: "想给同一个主角换 4 套不同穿搭？在步骤 2 把「神态骨相 + 发型 + 体态比例」点 🔒 锁住，只留「服装 + 配饰」解锁再点生成 4 组即可！",
+      tip: "想让同一主角换衣服，可以锁定发型和神态骨相，再点「换一批造型」。",
       action: { type: "tab", target: "studio", label: "立即进入提示词工作台" },
     },
   ];
@@ -471,7 +491,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           "入口二：直接打开左侧「配件词库」，选好主体类型（角色 / 怪物 / 场景 / 道具），粘贴整段提示词后点「智能拆解提取」（纯 AI 拆解，需在「站点 AI 设置」配置文本大模型 API Key）。",
           "智能合并与色调分流：角色模式会自动合并上装/下装/鞋靴为 1 条完整穿搭，纯色调句自动归入「面料肌理」；场景/道具模式自动精准拆分到建筑/地貌/光影/构图/材质/色调或器型/结构/材质/工艺/做旧/色调 6 栏。",
           "槽位盘点、原卡溯源与原地编辑：按四主体与各槽位数量标签筛选，点击「来源卡」缩略图直达原设定卡，点「编辑」原地修改槽位或描写。",
-          "工作台实时生效与原卡预览：保存后立刻带 ★ 与原卡缩略图出现在工作台步骤 2 下拉框中，设定库卡片也会自动打上「已拆 N 部件」标记。",
+          "工作台实时生效与原卡预览：保存后立刻带 ★ 与原卡缩略图出现在工作台 03 造型槽位中，设定库卡片也会自动打上「已拆 N 部件」标记。",
         ],
         tip: "拆解怪物、场景或道具提示词时，记得先在上方选好对应主体，系统就会精准落入 7 栏怪物、6 栏场景或 6 栏道具专属槽位。",
         action: { type: "admin", target: "parts", label: "打开配件词库" },
@@ -483,7 +503,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         summary: "平时积累的设定稿、TXT / Markdown 笔记或本地参考图集不用再散落各处，按 3 条清晰通道沉淀进本地库；内置养库 Skill 还支持把本地文档与图片文件夹交由 AI 自动清洗分类入库。",
         points: [
           "什么时候走「普通设定卡收录」：亮点是具体某个完整好看的角色、怪物/异兽、场景或道具（带成品图）→ 点左侧「素材条目管理 → + 新建素材条目」，传图、填好题材/画风/性别或体态标签直接入库生效（本机无审核流程）。",
-          "什么时候顺手「拆配件词库」：角色或怪物的发型、整套穿搭、配饰、整体色调或鳞甲头角写得特别精致通用 → 在卡片详情点「提取部件」，系统自动合并整套穿搭并把纯色调分流到「面料肌理」，保存后自动关联来源图进步骤 2。",
+          "什么时候顺手「拆配件词库」：角色或怪物的发型、整套穿搭、配饰、整体色调或鳞甲头角写得特别精致通用 → 在卡片详情点「提取部件」，系统自动合并整套穿搭并把纯色调分流到「面料肌理」，保存后可在 03 造型槽位中查看来源图。",
           "什么时候走「提炼大师配方」：亮点是一套可迁移的画风、布光、材质工艺或 5 色配色公式（换谁套上去都高级）→ 在生成结果/设定卡详情点「✨ 提炼大师配方」或进「大师配方管理」由 AI 五步蒸馏（接入 GPT 等支持视觉的模型时还可对照原图视觉校色），新配方默认存为草稿，须用新配方重新生成至少 1 张验真样图后方可上架；生成样图时可按需选择临时「样图试跑设定」（性别：自动 / 女性 / 男性 / 男女各 1 张、年龄段与试跑主体说明），仅影响本次试跑出图，不会写死进配方本体。",
           isDesktop
             ? "进阶 AI Skill 自动化养库：桌面版目录已内置 agent-skills/jingji-curator/SKILL.md（素材学习与养库专用技能，配套 agent-skills/使用说明.txt），装入 Claude Code / Cursor / Codex / OpenClaw / Antigravity 后，即可通过 jingji.cmd 自动对本地 TXT / Markdown 与参考图目录清洗去重并分类入库。"
@@ -516,7 +536,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         {
           id: "faq-no-key",
           q: "完全不填 API Key，这个工具能正常用吗？",
-          a: "完全可以！设定库浏览与高清大图查看、25 套四主体多视图与主图版式切换（角色 12 + 怪物 5 + 场景 4 + 道具 4）、159 套大师配方预览与套用、8/7/6 栏锁定抽卡与「＋叠加」多选以及复制提示词全部免费离线可用；只有 AI 起草/润色、纯 AI 拆部件、AI 提炼大师配方与站内生图需要配置 API Key。",
+          a: "可以。浏览和收藏设定、切换版式与情绪、套用已有配方、纸娃娃换装、本地拼词和导出 ZIP 都可离线使用。AI 起草、润色、拆部件和提炼配方需要文本 Key，直接出图需要生图 Key。",
         },
         ...(showLocalManagement
           ? [
@@ -533,17 +553,17 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
               {
                 id: "faq-retry",
                 q: "生图失败后点「重新生成」，会多出一张废卡片或重复扣费吗？",
-                a: "不会。点击「重新生成」会在原失败卡片的位置原地重跑（状态直接从 失败 → 生成中 → 已完成），不会产生多余的红色废卡；同时后端会自动刷新防重复扣费的幂等键（Idempotency-Key）。",
+                a: "「重新生成」会在原失败卡上提交一次新的模型请求。如果刚才是网络超时，可先到服务商查看任务是否已受理，再决定是否重试。实际扣费以服务商账单为准。",
               },
               {
                 id: "faq-price",
                 q: "批量生成时的「预估费用」是怎么算的？左下角「账户余额」是实时的吗？",
-                a: "预估费用 = 勾选张数 × 系统从 Yir.ai 自动拉取的该模型当前分辨率（1K / 2K / 4K）最低可用通道单价（在「站点 AI 设置」可随时点「刷新实时单价」同步最新价）；左下角的「账户余额」直接读取 Yir.ai 真实可用美元余额，每生成完一张图都会自动刷新，也可手动点 ↻ 刷新。",
+                a: "预估费用按勾选数量、模型、分辨率及当前可用单价计算。可以手动刷新单价和生图账户余额，实际扣费以服务商账单为准。",
               },
               {
                 id: "faq-parts",
                 q: "在「配件词库」拆解并保存了部件后，去哪里用？怎么看哪些卡片拆过、原图长什么样？",
-                a: "保存后立即实时生效：① 设定库卡片会自动出现「已拆 N 部件」绿色标记，顶部新增「未拆部件 / 已拆部件」筛选；② 配件词库支持按各槽位计数筛选、点击「来源卡」看原图及原地编辑；③ 在工作台步骤 2 选到带 ★ 的已学部件时，下拉框直接带原卡缩略图，栏位右上角也可点「来源卡」随时对照原图。",
+                a: "保存后立即实时生效：① 设定库卡片会自动出现「已拆 N 部件」绿色标记，顶部新增「未拆部件 / 已拆部件」筛选；② 配件词库支持按各槽位计数筛选、点击「来源卡」看原图及原地编辑；③ 在工作台 03 造型槽位选到带 ★ 的已学部件时，下拉框直接带原卡缩略图，栏位右上角也可点「来源卡」随时对照原图。",
               },
               {
                 id: "faq-curator-skill",
@@ -562,13 +582,20 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             ]
           : []),
         {
+          id: "faq-catalog-pack",
+          q: "如何把已有的独立素材包合并到本地词库？",
+          a: isDesktop
+            ? "先关闭镜集，把完整解压的素材包文件夹放在桌面版文件夹旁边，双击包内「合并导入到镜集桌面版.bat」。程序放在其他位置时，把含 jingji-core.exe 的文件夹拖到 BAT 上。重复导入会跳过已有条目。"
+            : '关闭工作台，在源码根目录运行 npm run import:catalog -- "解压后的素材包目录"。使用自定义数据目录时，把目标数据目录作为第二个参数传入。',
+        },
+        {
           id: "faq-backup",
           q: isDesktop
             ? "我的私有设定与 API Key 存在哪里？以后升级桌面版怎么保留数据？"
             : "关闭黑色启动窗口后数据会丢吗？以后升级新版怎么保留我的素材？",
           a: isDesktop
-            ? "词条、图片、收藏和生成记录保存在这台电脑上。个人 API Key 在本机加密保存，镜集官网不收集。调用模型时会向相应服务发送认证信息和本次任务所需的内容。升级或换机前请关闭镜集，完整备份数据目录（含 .secret）。桌面版优先使用程序旁的 data，目录不可写时使用当前用户的本地应用数据目录。"
-            : "不会丢失。你的所有设定词条、生成图、收藏、自定义大师配方、已学习部件以及 AES-256 加密保存的 API Key 全部存放在程序目录的 data/ 文件夹内。日常备份或换新版时，完整保留 data/ 目录即可无损继承全部数据。",
+            ? "词库、图片、收藏和生成记录在本机。个人 Key 在本机加密保存，官网不收集。关闭镜集，备份整个 data 文件夹（含 .secret）。优先查找程序旁的 data，目录不可写时使用 %LOCALAPPDATA%\\JingJiPrompts\\data。"
+            : "先停止本地服务，再备份整个数据目录，包含 .secret、数据库和 media。默认位置是源码目录下的 data。升级或迁移时还原完整目录，已有素材和 Key 就能继续使用。",
         },
         {
           id: "faq-port",
@@ -607,7 +634,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
     heroBadge: "新手指南 · 常见问题",
     heroTitle: "使用说明与常见问题（小白速通版）",
     heroDesc: isLocal
-      ? "不用翻文档，一页看懂所有核心功能：四主体 25 套多视图怎么选、159 套大师配方怎么统一画风、提示词工作台 4 步流程、配件怎么拆、站点 AI 怎么配，以及 AI Agent 命令行怎么接。"
+      ? "从第一条提示词开始，学习换版式、锁定造型、提炼配方和备份私库。需要英文说明时，点击左侧栏最底部的头像卡片，再点「语言」。"
       : "一页看懂镜集核心玩法：设定库多维筛选、四主体 25 套多视图版式一键切换、159 套大师美学配方与提示词工作台高效组合技巧。",
     jumpQuick: "30 秒上手",
     jumpModules: "核心功能图解",

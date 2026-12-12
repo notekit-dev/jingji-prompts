@@ -1,6 +1,6 @@
 [package]
 name = "jingji-desktop"
-version = "2.0.0"
+version = "2.0.1"
 description = "镜集 · 本地私有提示词设定工作台"
 authors = ["JingJi Studio"]
 edition = "2021"

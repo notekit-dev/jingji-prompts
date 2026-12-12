@@ -6,6 +6,8 @@
 
 *Local-first prompt library and multiview design studio*
 
+**简体中文** · [English quick start](README.en.md)
+
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.13%20%7C%2024%20LTS-111111?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Runtime%20Deps-0-111111?style=flat-square)
 ![Database](https://img.shields.io/badge/Storage-node%3Asqlite%20(Built--in)-111111?style=flat-square)
@@ -22,6 +24,8 @@
 | Windows 桌面版 | 下载上方 ZIP，完整解压，双击 **镜集.exe**。首次打开即可使用，也可以一直离线拼词。 |
 | 源码本地版 | 安装 Node.js 后运行 `npm start`。[从源码启动](#启动本地工作台) |
 | 镜集官网 | 浏览公开设定，邮箱登录后可查完整词库、收藏和手动拼词。[打开官网](https://jingji.creatplane.cn) |
+
+**本地界面支持简体中文和 English。** 点击左侧栏最底部的头像卡片，再点「语言」即可切换。内置「使用说明 & FAQ」也有中英文两版。自己保存的设定标题和提示词保留原文。
 
 本地版可以选填自己的文本和生图 Key。镜集官网不收集这些 Key。[API Key 与本地数据](#api-key-与本地数据)
 
@@ -107,7 +111,7 @@ https://github.com/user-attachments/assets/b3ea3013-172c-4f1d-96da-5f2ec2777cb3
 <details>
 <summary>展开完整功能和版式说明</summary>
 
-- **四主体设定资产库**：覆盖 **角色 / 怪物异兽 / 场景 / 道具 / 短片样式 / 音色**，内置双规格 WebP 媒体管理（列表轻量缩略图 + 详情高清原图）、页内全屏缩放查看器（鼠标指针锚点缩放 10%–800%、拖拽平移与可交互鸟瞰图）、一键多选打包标准 UTF-8 ZIP（含提示词清单 + 离线 HTML 图文预览 + 编号原图）。
+- **四主体设定资产库**：覆盖 **角色 / 怪物异兽 / 场景 / 道具**，内置双规格 WebP 媒体管理（列表轻量缩略图 + 详情高清原图）、页内全屏缩放查看器（鼠标指针锚点缩放 10%–800%、拖拽平移与可交互鸟瞰图）、一键多选打包标准 UTF-8 ZIP（含提示词清单 + 离线 HTML 图文预览 + 编号原图）。
 - **提示词工作台（`01–06` 渐进式分区流程）**：
   - `01` **版面与定位**：内置 **25 套四主体多视图与主图版式**（角色 `R01–R12` / 怪物 `M01–M05` / 场景 `S01–S04` / 道具 `P01–P04`），切换版面自动剥离冲突前缀与底色，单选直切题材 / 性别 / 年龄 / 画风。
   - `02` **风格选定**：支持大师风格配方多套组合与画风强隔离，配置文本模型后解锁「`✨ AI 转画风`」跨画风转译与写实材质合规核查；底色、40 项工艺词、意象与色盘收纳在可折叠微调区。
@@ -198,7 +202,7 @@ npm run build:desktop --
 
 ## 素材下载与导入
 
-当前公开发行版提供 Windows 程序和内置示例。1,837 条设定的独立素材包及预装完整版正在复核公开分发授权，暂未上架。
+当前公开发行版提供 Windows 程序和内置示例。1,835 条设定（角色 1,687、怪物 70、场景 47、道具 31）的独立素材包及预装完整版正在复核公开分发授权，暂未上架。
 
 | 手上的文件 | 用法 |
 | --- | --- |
@@ -216,7 +220,7 @@ npm run build:catalog-pack -- --source-data="D:/镜集素材库/data" --desktop-
 
 ## 本地 CLI 与 AI Agent 技能
 
-服务启动后会在系统临时目录写入回环发现文件 `runtime.json`，可直接在终端或 AI Agent（Claude Code / Cursor / Codex / Antigravity）中调用：
+本机服务启动后，CLI 会通过 `runtime.json` 自动发现工作台地址。Windows 默认位于 `%LOCALAPPDATA%\JingJiPrompts\runtime.json`，其他系统位于 `~/.jingji-prompts/runtime.json`。可在终端或 AI Agent 中调用。
 
 ```bash
 node server/cli.mjs status --json

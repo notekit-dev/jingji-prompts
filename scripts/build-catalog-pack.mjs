@@ -34,6 +34,7 @@ function buildInstallReadme(stats) {
   return [
     "镜集素材包",
     "",
+    `角色 ${stats.categories.character || 0} 条，怪物 ${stats.categories.monster || 0} 条，场景 ${stats.categories.scene || 0} 条，道具 ${stats.categories.prop || 0} 条。`,
     `内含 ${stats.entries} 条设定、${stats.recipes} 套配方、${stats.parts} 条配件和 ${stats.mediaCount} 组原图与缩略图。`,
     "",
     "已安装 Windows 桌面版",
@@ -45,7 +46,7 @@ function buildInstallReadme(stats) {
     "源码本地版",
     "关闭工作台，在开源项目根目录运行 npm run import:catalog -- \"解压出来的素材包文件夹路径\"。",
     "",
-    "首次使用 Windows 可以直接下载「镜集完整版-win-x64.zip」，解压到新目录，双击镜集.exe，就能浏览已装好的素材。",
+    "如果已经取得预装完整版，首次使用时解压到新目录，双击镜集.exe 即可浏览预装素材。GitHub 公开桌面版附带示例设定。",
     "素材使用条件见同目录「素材包使用条款.txt」。",
   ].join("\r\n");
 }
@@ -125,7 +126,8 @@ async function buildPack(stage, srcDbPath, srcMediaDir) {
       DELETE FROM entry_likes;
       DELETE FROM entry_favorites;
       UPDATE entries SET likes_count = 0;
-      DELETE FROM entries WHERE published = 0 OR moderation_status <> 'approved';
+      DELETE FROM entries WHERE published = 0 OR moderation_status <> 'approved'
+        OR category NOT IN ('character', 'monster', 'scene', 'prop');
       DELETE FROM custom_recipes WHERE status <> 'published';
       DELETE FROM app_settings;
       UPDATE entries SET meta_json = json_remove(meta_json, '$.sourceJobId') WHERE json_valid(meta_json);
@@ -263,6 +265,7 @@ async function buildPack(stage, srcDbPath, srcMediaDir) {
 
     stats = {
       entries: entryRows.length,
+      categories: Object.fromEntries(db.prepare("SELECT category, COUNT(*) AS n FROM entries GROUP BY category").all().map(row => [row.category, row.n])),
       recipes: recRows.length,
       parts: Number(db.prepare("SELECT COUNT(*) AS n FROM custom_parts").get()?.n || 0),
       mediaCount: Number(db.prepare("SELECT COUNT(*) AS n FROM media_files").get()?.n || 0),

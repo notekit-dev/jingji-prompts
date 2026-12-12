@@ -144,7 +144,8 @@ import {
 } from "./studio-logic.js";
 
 const STORAGE_LOCALE_KEY = "jj.locale";
-const CATEGORIES = ["", "character", "monster", "scene", "prop", "short_style", "voice"];
+const LOCAL_CATEGORIES = ["", ...STUDIO_SUBJECT_TYPES];
+const CATEGORIES = [...LOCAL_CATEGORIES, "short_style", "voice"];
 
 function detectInitialLocale() {
   try {
@@ -1667,6 +1668,9 @@ function syncOnlineGuestBanner() {
 function applyShellMode() {
   const local = isLocalMode();
   document.documentElement.dataset.shell = local ? "local" : "online";
+  for (const option of els.entryCategory.options) {
+    option.hidden = local && !STUDIO_SUBJECT_TYPES.includes(option.value);
+  }
   syncOnlineGuestBanner();
   syncStudioResolutionSelect();
   syncOnlineIntro();
@@ -1956,6 +1960,29 @@ function syncGuidePanel() {
     card.querySelector(".guide-module-title").textContent = mod.title;
     card.querySelector(".guide-module-summary").textContent = mod.summary;
 
+    const examples = card.querySelector(".guide-layout-examples");
+    examples.hidden = !mod.examples?.length;
+    function updateExample(figure, example) {
+      const img = figure.querySelector("img");
+      if (img.getAttribute("src") !== example.src) img.src = example.src;
+      img.alt = example.alt;
+      figure.querySelector("figcaption").textContent = example.caption;
+    }
+    reconcileKeyedChildren(examples, mod.examples || [], {
+      getKey: (example) => example.src,
+      createNode: (example) => {
+        const figure = document.createElement("figure");
+        const img = document.createElement("img");
+        img.loading = "lazy";
+        img.width = 960;
+        img.height = 540;
+        figure.append(img, document.createElement("figcaption"));
+        updateExample(figure, example);
+        return figure;
+      },
+      updateNode: updateExample,
+    });
+
     const ul = card.querySelector(".guide-module-points");
     reconcileKeyedChildren(
       ul,
@@ -2047,7 +2074,9 @@ function syncGuidePanel() {
       const linksWrap = document.createElement("span");
       linksWrap.className = "row-actions guide-module-links";
       actions.append(goBtn, linksWrap);
-      card.append(head, summary, ul, tip, actions);
+      const examples = document.createElement("div");
+      examples.className = "guide-layout-examples";
+      card.append(head, summary, examples, ul, tip, actions);
       updateModule(card, m);
       return card;
     },
@@ -2167,7 +2196,7 @@ function syncCategoryPills() {
     }
     btn.className = state.catalog.category === cat ? "pill-btn active" : "pill-btn";
   };
-  reconcileKeyedChildren(els.categoryPills, CATEGORIES, {
+  reconcileKeyedChildren(els.categoryPills, isLocalMode() ? LOCAL_CATEGORIES : CATEGORIES, {
     getKey: (cat) => cat || "all",
     createNode: (cat) => {
       const btn = document.createElement("button");

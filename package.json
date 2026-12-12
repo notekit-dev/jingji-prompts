@@ -1,6 +1,6 @@
 {
   "name": "jingji-prompts",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "type": "module",
   "license": "MIT",
   "description": "镜集 (JingJi Prompts) · 运行期零依赖的本地 AI 角色/怪物/场景/道具提示词设定库与多视图工作台（Node.js 内置 SQLite + 原生 ESM）",

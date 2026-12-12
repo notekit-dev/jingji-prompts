@@ -520,7 +520,7 @@ export function openCustomSelect(select) {
   let initialHighlight = -1;
 
   options.forEach((opt, realIdx) => {
-    if (opt.disabled && opt.value === "") return;
+    if (opt.hidden || (opt.disabled && opt.value === "")) return;
     if (isMulti && opt.value === "") return;
     const btn = document.createElement("button");
     btn.type = "button";

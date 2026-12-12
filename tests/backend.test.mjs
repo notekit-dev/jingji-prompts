@@ -334,7 +334,8 @@ test("local mode: /api/v1 catalog, multipart upload, parts/recipes, Site AI conf
     // 2. Seeded catalog & facets
     const listRes = await reqJson(url, "/api/v1/prompts/entries?moderationStatus=approved&limit=40");
     assert.equal(listRes.status, 200);
-    assert.ok(listRes.data.data.items.length >= 8);
+    assert.equal(listRes.data.data.items.length, 6);
+    assert.deepEqual([...new Set(listRes.data.data.items.map(entry => entry.category))].sort(), ["character", "monster", "prop", "scene"]);
     assert.ok(listRes.data.data.items.every((e) => typeof e.body === "string" && e.body.length > 20));
 
     const facets = await reqJson(url, "/api/v1/prompts/facets");
@@ -904,6 +905,36 @@ test("local mode: /api/v1 catalog, multipart upload, parts/recipes, Site AI conf
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
+test("local upgrade refreshes untouched sample artwork and preserves private edits and favorites", async () => {
+  const { createStore } = await import("../server/db.mjs");
+  const { DatabaseSync } = await import("node:sqlite");
+  const dir = makeTempDir("jingji-local-sample-upgrade-");
+  const file = path.join(dir, "jingji.sqlite");
+  try {
+    // A newly seeded website uses the original eight sample records from V2.0.0.
+    createStore(file, { mode: "online" }).close();
+    const before = new DatabaseSync(file);
+    before.prepare("UPDATE entries SET title = ?, revision = 2 WHERE id = ?").run("我的改名", "seed_char_academy");
+    before.prepare("INSERT INTO entry_favorites(user_key, entry_id, created_at) VALUES ('local', ?, 1)").run("seed_char_jianzong");
+    before.prepare("DELETE FROM entries WHERE id = ?").run("seed_prop_sword");
+    before.close();
+    for (let i = 0; i < 2; i++) createStore(file, { mode: "desktop" }).close();
+    const after = new DatabaseSync(file, { readOnly: true });
+    try {
+      const rows = after.prepare("SELECT id, title, category, layout_id FROM entries").all();
+      assert.equal(rows.length, 5);
+      assert.ok(rows.every(row => ["character", "monster", "scene", "prop"].includes(row.category)));
+      assert.equal(rows.find(row => row.id === "seed_char_academy").title, "我的改名");
+      assert.equal(rows.find(row => row.id === "seed_char_jianzong").layout_id, "character-sheet");
+      assert.equal(after.prepare("SELECT entry_id FROM entry_favorites").get().entry_id, "seed_char_jianzong");
+    } finally {
+      after.close();
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("online mode: Email OTP registration, CSRF, multi-device member sessions, strict 403 admin gate", async () => {
   const dataDir = makeTempDir("jingji-v2-online-");
   const sentMails = [];
