@@ -1,0 +1,36 @@
+{
+  "name": "jingji-prompts",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "description": "镜集 (JingJi Prompts) · 运行期零依赖的本地 AI 角色/怪物/场景/道具提示词设定库与多视图工作台（Node.js 内置 SQLite + 原生 ESM）",
+  "keywords": [
+    "ai-prompts",
+    "prompt-engineering",
+    "character-design",
+    "turnaround-sheet",
+    "local-first",
+    "nodejs",
+    "sqlite",
+    "zero-dependency"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "jingji": "./server/cli.mjs"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "start:open": "node server/index.mjs --open",
+    "cli": "node server/cli.mjs",
+    "test": "node --test tests/backend.test.mjs tests/browser-ui.test.mjs",
+    "start:local": "node server/index.mjs --mode=local",
+    "start:online": "node server/index.mjs --mode=online",
+    "start:desktop": "node server/index.mjs --mode=desktop",
+    "build:desktop:core": "node scripts/build-desktop-core.mjs",
+    "build:desktop": "node scripts/build-desktop.mjs",
+    "import:catalog": "node scripts/import-catalog.mjs",
+    "build:catalog-pack": "node scripts/build-catalog-pack.mjs"
+  }
+}

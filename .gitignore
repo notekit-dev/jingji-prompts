@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+/data/
+/dist/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+/desktop-tauri/src-tauri/target/
+/desktop-tauri/src-tauri/gen/
+/data-*/
+*.sqlite*
+/public/assets/online/contact-qq.png

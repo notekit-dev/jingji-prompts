@@ -1,0 +1,10 @@
+{
+  "name": "jingji-desktop-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated build-only toolchain for bundling, obfuscating, and packaging JingJi Desktop (Node 24 SEA + Tauri 2)",
+  "dependencies": {
+    "esbuild": "^0.25.0",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

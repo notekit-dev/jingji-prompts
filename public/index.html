@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="zh-CN" data-shell="local">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      try {
+        var _t = localStorage.getItem("jj.theme") === "dark" ? "dark" : "light";
+        document.documentElement.dataset.theme = _t;
+        document.documentElement.style.colorScheme = _t;
+      } catch (e) {}
+    </script>
+    <title>镜集 · 提示词设定库</title>
+    <link rel="icon" type="image/png" href="/assets/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="镜集" />
+    <link rel="stylesheet" href="./shared/shell.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="studio-root" class="app-shell">
+      <!-- LOCAL MODE LEFT SIDEBAR (expanded categories + workspace nav; hidden in online mode) -->
+      <div id="local-sidebar-backdrop" class="local-sidebar-backdrop" hidden></div>
+      <aside id="local-sidebar" class="local-sidebar" aria-label="本地导航栏">
+        <div class="local-brand">
+          <span class="site-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+          <div class="local-brand-text">
+            <strong data-i18n="local.brandName">镜集</strong>
+            <small data-i18n="local.brandSub">本地提示词设定台</small>
+          </div>
+          <button type="button" id="btn-local-sidebar-close" class="local-mobile-close" aria-label="关闭菜单">×</button>
+        </div>
+
+        <nav class="local-side-nav" id="local-side-nav" aria-label="素材分类与工作区">
+          <div class="local-nav-group-label" data-i18n="local.groupCatalog">设定库分类</div>
+          <button type="button" class="local-nav-item active" data-local-cat="">
+            <span class="local-nav-dot"></span><span data-i18n="local.catAll">全部设定</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="character">
+            <span class="local-nav-dot"></span><span data-i18n="local.catCharacter">角色</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="monster">
+            <span class="local-nav-dot"></span><span data-i18n="local.catMonster">怪物 / 异兽</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="scene">
+            <span class="local-nav-dot"></span><span data-i18n="local.catScene">场景</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="prop">
+            <span class="local-nav-dot"></span><span data-i18n="local.catProp">道具</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="short_style">
+            <span class="local-nav-dot"></span><span data-i18n="local.catShortStyle">短片样式</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-cat="voice">
+            <span class="local-nav-dot"></span><span data-i18n="local.catVoice">音色</span>
+          </button>
+
+          <div class="local-nav-sep"></div>
+          <div class="local-nav-group-label" data-i18n="local.groupWorkspace">创作与管理</div>
+          <button type="button" class="local-nav-item" data-local-tab="studio">
+            <span class="local-nav-dot is-accent"></span><span data-i18n="local.navStudio">提示词工作台</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-tab="tasks">
+            <span class="local-nav-dot is-accent"></span><span data-i18n="local.navTasks">生成记录</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-admin="ai-config">
+            <span class="local-nav-dot"></span><span data-i18n="local.navAiConfig">站点 AI 设置</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-admin="recipes">
+            <span class="local-nav-dot"></span><span data-i18n="local.navRecipes">大师配方管理</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-admin="parts">
+            <span class="local-nav-dot"></span><span data-i18n="local.navParts">配件词库</span>
+          </button>
+          <button type="button" class="local-nav-item" data-local-admin="moderation">
+            <span class="local-nav-dot"></span><span data-i18n="local.navEntries">素材条目管理</span>
+          </button>
+          <div class="local-nav-sep"></div>
+          <button type="button" class="local-nav-item" data-local-tab="guide">
+            <span class="local-nav-dot is-guide"></span><span data-i18n="local.navGuide">使用说明 &amp; FAQ</span>
+          </button>
+          <a
+            id="btn-desktop-official-site"
+            class="local-nav-item local-nav-official"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+          >
+            <span class="local-nav-dot is-official"></span><span data-i18n="desktop.navOfficialSite">官网官方设定库 ↗</span>
+          </a>
+        </nav>
+
+        <div class="local-sidebar-foot">
+          <div id="local-yir-balance-bar" class="local-balance-card" hidden>
+            <div class="local-balance-meta">
+              <span id="local-yir-balance-label" class="local-balance-label" data-i18n="local.accountBalance">账户余额</span>
+              <strong id="local-yir-balance-val" class="local-balance-val">--</strong>
+            </div>
+            <button id="btn-local-yir-refresh" type="button" class="local-balance-refresh" title="刷新账户余额" aria-label="刷新账户余额">↻</button>
+          </div>
+
+          <div id="local-account-wrap" class="local-account-wrap">
+            <div id="local-account-popover" class="local-account-popover" role="menu" hidden>
+              <div class="local-pop-head">
+                <div class="local-pop-avatar" id="local-pop-avatar">镜</div>
+                <div class="local-pop-meta">
+                  <strong class="local-pop-name" id="local-pop-name">本地单机</strong>
+                  <span id="local-status-pill" class="local-pop-sub local-status-pill" data-i18n="local.statusPill">本地单机 · 数据全存本机</span>
+                </div>
+              </div>
+
+              <div class="local-pop-sep"></div>
+
+              <button type="button" id="btn-local-theme" class="local-pop-item" role="menuitem">
+                <span class="local-pop-item-left">
+                  <span class="local-pop-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" /></svg>
+                  </span>
+                  <span data-i18n="menu.appearance">外观</span>
+                </span>
+                <span class="local-pop-right">
+                  <span id="local-theme-current">浅色</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                </span>
+              </button>
+
+              <button type="button" id="btn-local-lang" class="local-pop-item" role="menuitem">
+                <span class="local-pop-item-left">
+                  <span class="local-pop-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 8l6 6" /><path d="M4 14l6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="M22 22l-5-10-5 10" /><path d="M14 18h6" /></svg>
+                  </span>
+                  <span data-i18n="menu.language">语言</span>
+                </span>
+                <span class="local-pop-right">
+                  <span id="local-lang-current">简体中文</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                </span>
+              </button>
+
+              <div id="local-pop-desktop-group" hidden>
+                <div class="local-pop-sep"></div>
+
+                <button id="btn-desktop-recheck" type="button" class="local-pop-item" role="menuitem">
+                  <span class="local-pop-item-left">
+                    <span class="local-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10" /><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" /></svg>
+                    </span>
+                    <span data-i18n="desktop.recheckBtn">联网校验授权</span>
+                  </span>
+                </button>
+
+                <button type="button" class="local-pop-item" data-info-doc="privacy" role="menuitem">
+                  <span class="local-pop-item-left">
+                    <span class="local-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+                    </span>
+                    <span data-i18n="desktop.privacyShort">隐私说明</span>
+                  </span>
+                </button>
+
+                <div class="local-pop-sep"></div>
+
+                <button id="btn-desktop-logout" type="button" class="local-pop-item is-danger" role="menuitem">
+                  <span class="local-pop-item-left">
+                    <span class="local-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    </span>
+                    <span data-i18n="auth.logoutBtn">退出登录</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <button
+              id="desktop-account-card"
+              type="button"
+              class="local-account-trigger"
+              aria-haspopup="menu"
+              aria-expanded="false"
+            >
+              <span class="local-account-avatar" id="local-account-avatar">镜</span>
+              <span class="local-account-meta">
+                <strong id="desktop-account-email" class="desktop-account-email">本地单机</strong>
+                <span class="desktop-account-status-row">
+                  <span class="local-auth-dot" id="local-auth-dot" aria-hidden="true"></span>
+                  <span id="desktop-account-status" class="desktop-account-status">数据全存本机</span>
+                </span>
+              </span>
+              <span class="local-account-chevron" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15" /></svg>
+              </span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div class="shell-content-col">
+        <!-- Mobile bar for local sidebar on narrow screens -->
+        <div id="local-mobile-bar" class="local-mobile-bar">
+          <button type="button" id="btn-local-sidebar-open" class="nav-icon-btn" aria-label="打开菜单">☰</button>
+          <strong class="local-mobile-title" data-i18n="local.mobileTitle">镜集 · 本地提示词设定台</strong>
+        </div>
+
+      <!-- ONLINE MODE TOP NAVBAR (hidden in local mode) -->
+      <header class="site-topbar">
+        <div class="site-topbar-inner">
+          <div class="site-topbar-left">
+            <button type="button" class="site-brand site-brand-btn" data-tab="catalog" aria-label="镜集首页">
+              <span class="site-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="site-brand-name" data-i18n="brand.onlineTitle">镜集 · 提示词库</span>
+            </button>
+
+            <nav class="site-nav" role="tablist" aria-label="主导航">
+              <button type="button" class="site-nav-item tab-btn" data-tab="catalog" role="tab" aria-selected="true" data-i18n="tab.catalog"></button>
+              <button type="button" class="site-nav-item tab-btn online-only-el" id="nav-tab-intro" data-tab="intro" role="tab" aria-selected="false" data-i18n="tab.intro"></button>
+              <button type="button" class="site-nav-item tab-btn" data-tab="studio" role="tab" aria-selected="false" data-i18n="tab.studio"></button>
+              <button type="button" class="site-nav-item tab-btn" data-tab="tasks" role="tab" aria-selected="false" data-i18n="tab.tasks" hidden></button>
+              <button type="button" class="site-nav-item tab-btn" data-tab="admin" role="tab" aria-selected="false" data-i18n="tab.admin" hidden></button>
+            </nav>
+          </div>
+
+          <div class="site-topbar-right">
+            <span class="nav-free-badge" id="nav-free-badge" data-i18n="nav.freeBadge"></span>
+
+            <!-- Theme Toggle (Light / Dark) -->
+            <button id="btn-theme" type="button" class="nav-icon-btn" aria-label="Toggle theme">
+              <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.5" />
+                <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+              </svg>
+            </button>
+
+            <!-- Language Dropdown (文A) -->
+            <div id="lang-menu-wrap" class="nav-popover-wrap">
+              <button
+                id="btn-lang"
+                type="button"
+                class="nav-icon-btn"
+                aria-label="Language"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 8l6 6" />
+                  <path d="M4 14l6-6 2-3" />
+                  <path d="M2 5h12" />
+                  <path d="M7 2h1" />
+                  <path d="M22 22l-5-10-5 10" />
+                  <path d="M14 18h6" />
+                </svg>
+              </button>
+              <div id="lang-popover" class="nav-popover lang-popover" role="menu" aria-label="Language" hidden></div>
+            </div>
+
+
+            <!-- Guest Sign-In Button -->
+            <button id="btn-account" type="button" class="nav-signin-btn"></button>
+
+            <!-- Signed-In Avatar Dropdown -->
+            <div id="user-menu-wrap" class="nav-popover-wrap" hidden>
+              <button
+                id="btn-user-avatar"
+                type="button"
+                class="nav-avatar-btn"
+                aria-label="Account Menu"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span id="acc-avatar">U</span>
+              </button>
+
+              <div id="user-popover" class="nav-popover user-popover" role="menu" hidden>
+                <div class="user-pop-head">
+                  <div class="user-pop-avatar" id="user-pop-avatar">U</div>
+                  <div class="user-pop-meta">
+                    <span class="user-pop-name" id="acc-name">User</span>
+                    <span class="user-pop-email" id="acc-sub">user@example.com</span>
+                  </div>
+                </div>
+
+                <div class="user-pop-sep"></div>
+
+                <button id="menu-dashboard" type="button" class="user-pop-item" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
+                    </span>
+                    <span id="menu-dashboard-label"></span>
+                  </span>
+                </button>
+
+                <button id="menu-profile" type="button" class="user-pop-item" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 20a8 8 0 0 1 16 0" /></svg>
+                    </span>
+                    <span data-i18n="menu.accountSettings"></span>
+                  </span>
+                </button>
+
+                <button id="menu-lang" type="button" class="user-pop-item" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M5 8l6 6" /><path d="M4 14l6-6 2-3" /><path d="M2 5h12" /><path d="M7 2h1" /><path d="M22 22l-5-10-5 10" /><path d="M14 18h6" /></svg>
+                    </span>
+                    <span data-i18n="menu.language"></span>
+                  </span>
+                  <span class="user-pop-right">
+                    <span id="menu-lang-current"></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                  </span>
+                </button>
+
+                <button id="menu-theme" type="button" class="user-pop-item" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" /></svg>
+                    </span>
+                    <span data-i18n="menu.appearance"></span>
+                  </span>
+                  <span class="user-pop-right">
+                    <span id="menu-theme-current"></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                  </span>
+                </button>
+
+                <div class="user-pop-sep"></div>
+
+                <button type="button" class="user-pop-item" data-info-doc="guide" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 20V5.5z" /><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 1 22 20V5.5z" /></svg>
+                    </span>
+                    <span data-i18n="menu.homeDocs"></span>
+                  </span>
+                </button>
+
+                <button id="menu-logout" type="button" class="user-pop-item user-pop-item-danger" role="menuitem">
+                  <span class="user-pop-item-left">
+                    <span class="user-pop-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    </span>
+                    <span data-i18n="auth.logoutBtn"></span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+      <main class="workspace-main">
+          <div id="trial-status-banner" class="trial-status-banner" hidden>
+            <div class="trial-status-copy">
+              <span class="badge status-approved" id="trial-status-tag" data-i18n="trial.tag"></span>
+              <span id="trial-status-text"></span>
+            </div>
+            <div class="row-actions">
+            </div>
+          </div>
+
+          <!-- PANEL 1: PROMPT CATALOG -->
+          <section id="panel-catalog" class="workspace-panel" data-panel="catalog">
+            <div class="title-row">
+              <div>
+                <h1 data-i18n="tab.catalog"></h1>
+                <p id="catalog-meta" class="sub"></p>
+              </div>
+              <div class="title-actions">
+                <div class="count-tile">
+                  <strong id="catalog-count-num">—</strong>
+                  <span data-i18n="tab.catalog"></span>
+                </div>
+              </div>
+            </div>
+
+            <div id="online-guest-banner" class="online-guest-banner" hidden>
+              <div class="online-guest-copy">
+                <span class="badge status-approved" id="online-guest-banner-tag" data-i18n="guest.freeTag"></span>
+                <strong id="online-guest-banner-text" data-i18n="guest.bannerTitle"></strong>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ghost btn-sm online-only-el" id="btn-guest-watch-demo" data-i18n="guest.watchDemoBtn"></button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-guest-open-auth" data-i18n="guest.loginBtn"></button>
+              </div>
+            </div>
+
+            <div class="filter-pills-row">
+              <div class="pill-group" id="category-pills"></div>
+            </div>
+
+            <div class="controls">
+              <div class="search-row">
+                <label class="search">
+                  <span aria-hidden="true">⌕</span>
+                  <input
+                    id="catalog-search"
+                    name="prompt_catalog_query"
+                    type="search"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-lpignore="true"
+                    data-1p-ignore="true"
+                    data-form-type="other"
+                  />
+                </label>
+                <div class="toolbar-controls">
+                  <select id="catalog-theme" class="select"></select>
+                  <select id="catalog-sort" class="select">
+                    <option value="newest" data-i18n="catalog.sortNewest"></option>
+                    <option value="popular" data-i18n="catalog.sortPopular"></option>
+                  </select>
+                  <select id="catalog-parts-filter" class="select" hidden aria-label="拆解状态筛选">
+                    <option value="" data-i18n="catalog.partsFilterAll"></option>
+                    <option value="unextracted" data-i18n="catalog.partsFilterUnextracted"></option>
+                    <option value="extracted" data-i18n="catalog.partsFilterExtracted"></option>
+                  </select>
+                  <button id="btn-filter-fav" type="button" class="btn btn-ghost btn-sm" hidden></button>
+                  <button id="btn-catalog-select-mode" type="button" class="btn btn-ghost btn-sm" hidden></button>
+                </div>
+              </div>
+              <div id="catalog-role-filters" class="catalog-expanded-filters" hidden>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterTheme"></span>
+                  <div id="catalog-theme-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterGender"></span>
+                  <div id="catalog-gender-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterStyle"></span>
+                  <div id="catalog-style-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterAge"></span>
+                  <div id="catalog-age-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div id="catalog-custom-age" class="catalog-custom-age" hidden>
+                  <div class="age-scale">
+                    <div class="age-track"></div>
+                    <input id="catalog-age-lo" type="range" min="0" max="120" value="0" aria-label="Minimum age" />
+                    <input id="catalog-age-hi" type="range" min="0" max="120" value="120" aria-label="Maximum age" />
+                  </div>
+                  <output id="catalog-age-output" for="catalog-age-lo catalog-age-hi"></output>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterModel"></span>
+                  <div id="catalog-model-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div id="catalog-version-row" class="choice-row" hidden>
+                  <span class="choice-caption" data-i18n="catalog.filterVersion"></span>
+                  <div id="catalog-version-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+              </div>
+              <div id="catalog-monster-filters" class="catalog-expanded-filters" hidden>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterTheme"></span>
+                  <div id="catalog-monster-theme-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterBodyType"></span>
+                  <div id="catalog-body-type-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterSizeTier"></span>
+                  <div id="catalog-size-tier-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterStyle"></span>
+                  <div id="catalog-monster-style-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div class="choice-row">
+                  <span class="choice-caption" data-i18n="catalog.filterModel"></span>
+                  <div id="catalog-monster-model-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+                <div id="catalog-monster-version-row" class="choice-row" hidden>
+                  <span class="choice-caption" data-i18n="catalog.filterVersion"></span>
+                  <div id="catalog-monster-version-pills" class="choice-options" role="radiogroup"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="catalog-grid" class="catalog-grid"></div>
+            <div id="catalog-more-wrap" class="list-footer" hidden>
+              <button id="btn-catalog-load-more" type="button" class="btn btn-secondary"></button>
+            </div>
+            <div id="catalog-empty" class="empty-state" hidden></div>
+          </section>
+
+          <!-- PANEL 2: DUAL-MODE CUSTOMIZATION STUDIO -->
+          <section id="panel-studio" class="workspace-panel" data-panel="studio" hidden>
+            <div class="title-row studio-title-row">
+              <div>
+                <h1 data-i18n="tab.studio"></h1>
+                <p id="studio-subtitle" class="sub" data-i18n="studio.step2Desc"></p>
+              </div>
+              <div id="studio-subject-tabs" class="pill-group studio-subject-tabs" role="tablist" aria-label="Studio subject">
+                <button type="button" class="pill-btn active" role="tab" aria-selected="true" data-studio-subject="character" data-i18n="studio.modeCharacter"></button>
+                <button type="button" class="pill-btn" role="tab" aria-selected="false" data-studio-subject="monster" data-i18n="studio.modeMonster"></button>
+                <button type="button" class="pill-btn" role="tab" aria-selected="false" data-studio-subject="scene" data-i18n="studio.modeScene"></button>
+                <button type="button" class="pill-btn" role="tab" aria-selected="false" data-studio-subject="prop" data-i18n="studio.modeProp"></button>
+              </div>
+            </div>
+
+            <div class="studio-stack">
+              <!-- 01: Layout & Base Identity (Foldable card; expand-all layouts below grid) -->
+              <div class="panel-card studio-foldable-card" id="step1-card">
+                <div class="step-head studio-card-fold-head">
+                  <div class="step-title-wrap">
+                    <span class="step-badge">01</span>
+                    <div class="studio-card-head-copy">
+                      <h2 id="step1-title" data-i18n="studio.step1Title"></h2>
+                      <p id="step1-desc" class="muted studio-card-expanded-desc" data-i18n="studio.step1Desc"></p>
+                      <span id="step1-collapsed-summary" class="studio-card-collapsed-summary" hidden></span>
+                    </div>
+                  </div>
+                  <div class="step-actions">
+                    <button
+                      id="btn-collapse-step1"
+                      type="button"
+                      class="btn btn-secondary btn-sm studio-card-fold-btn"
+                      aria-expanded="true"
+                      aria-controls="step1-body"
+                    ></button>
+                  </div>
+                </div>
+                <div id="step1-body" class="studio-card-fold-body">
+                  <div id="layout-grid" class="layout-grid"></div>
+                  <button
+                    id="btn-toggle-all-layouts"
+                    type="button"
+                    class="btn btn-ghost btn-xs recipe-expand-btn layout-expand-btn"
+                    aria-expanded="false"
+                    hidden
+                  ></button>
+                  <div id="layout-tpl-strip" class="layout-tpl-strip">
+                    <div class="layout-tpl-strip-row">
+                      <strong id="layout-tpl-title"></strong>
+                      <div class="row-actions layout-tpl-actions">
+                        <button id="btn-step1-apply-all" type="button" class="btn btn-secondary btn-xs" hidden></button>
+                        <button id="btn-copy-layout-tpl" type="button" class="btn btn-ghost btn-xs" data-i18n="studio.copyTemplate"></button>
+                      </div>
+                    </div>
+                    <pre id="layout-tpl-full" class="layout-tpl-full"></pre>
+                  </div>
+
+                <!-- Single-Select Condition Rows (Each dimension stays expanded on its own row) -->
+                <div class="step1-filters-wrap">
+                  <div id="mixer-character-choices" class="mix-config-choices">
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterTheme"></span>
+                      <div id="mixer-theme-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterGender"></span>
+                      <div id="mixer-gender-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div id="mix-gender-mix-hint" class="mix-gender-mix-hint" hidden data-i18n="studio.genderMixHint"></div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterAge"></span>
+                      <div id="mixer-age-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterStyle"></span>
+                      <div id="mixer-style-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                  </div>
+
+                  <div id="mixer-monster-choices" class="mix-config-choices" hidden>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterTheme"></span>
+                      <div id="mixer-monster-theme-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterBodyType"></span>
+                      <div id="mixer-body-type-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterSizeTier"></span>
+                      <div id="mixer-size-tier-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterStyle"></span>
+                      <div id="mixer-monster-style-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                  </div>
+
+                  <div id="mixer-scene-choices" class="mix-config-choices" hidden>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterTheme"></span>
+                      <div id="mixer-scene-theme-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterSceneType"></span>
+                      <div id="mixer-scene-type-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterSceneTime"></span>
+                      <div id="mixer-scene-time-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterStyle"></span>
+                      <div id="mixer-scene-style-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                  </div>
+
+                  <div id="mixer-prop-choices" class="mix-config-choices" hidden>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterTheme"></span>
+                      <div id="mixer-prop-theme-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterPropType"></span>
+                      <div id="mixer-prop-type-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterPropMaterial"></span>
+                      <div id="mixer-prop-material-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                    <div class="choice-row">
+                      <span class="choice-caption" data-i18n="studio.filterStyle"></span>
+                      <div id="mixer-prop-style-pills" class="choice-options" role="radiogroup"></div>
+                    </div>
+                  </div>
+                </div>
+                </div>
+              </div>
+
+              <!-- 02: Style Selection (Foldable card; expand-all recipes below recipe grid) -->
+              <div class="panel-card studio-foldable-card" id="step2-card">
+                <div class="step-head studio-card-fold-head">
+                  <div class="step-title-wrap">
+                    <span class="step-badge">02</span>
+                    <div class="studio-card-head-copy">
+                      <h2 id="step2-title" data-i18n="studio.step2Title"></h2>
+                      <p id="step2-desc" class="muted studio-card-expanded-desc" data-i18n="studio.step2Desc"></p>
+                      <span id="step2-collapsed-summary" class="studio-card-collapsed-summary" hidden></span>
+                    </div>
+                  </div>
+                  <div class="step-actions">
+                    <button
+                      id="btn-collapse-step2"
+                      type="button"
+                      class="btn btn-secondary btn-sm studio-card-fold-btn"
+                      aria-expanded="true"
+                      aria-controls="step2-body"
+                    ></button>
+                  </div>
+                </div>
+
+                <!-- High-Craft Multi-Select Aesthetic Workbench (Purely Style Selection) -->
+                <div id="step2-body" class="studio-card-fold-body">
+                <div id="aesthetic-workbench" class="aesthetic-workbench">
+                  <div class="aesthetic-wb-head">
+                    <div class="aesthetic-wb-title-wrap">
+                      <span id="aesthetic-wb-title" class="aesthetic-wb-title" data-i18n="studio.aestheticTitle"></span>
+                      <span id="aesthetic-active-badge" class="badge aesthetic-count-badge" hidden></span>
+                    </div>
+                    <div class="aesthetic-wb-actions">
+                      <label id="studio-recipe-cross-style-label" class="recipe-multi-toggle recipe-cross-ai-toggle" hidden>
+                        <input id="studio-recipe-cross-style-toggle" type="checkbox" />
+                        <span data-i18n="studio.recipeCrossStyleToggle"></span>
+                      </label>
+                      <label id="studio-recipe-multi-label" class="recipe-multi-toggle">
+                        <input id="studio-recipe-multi-toggle" type="checkbox" />
+                        <span data-i18n="studio.recipeMultiToggle"></span>
+                      </label>
+                      <button id="btn-save-studio-recipe" type="button" class="btn btn-secondary btn-xs" hidden data-i18n="studio.saveAsRecipeBtn"></button>
+                      <button id="btn-clear-aesthetics" type="button" class="btn btn-ghost btn-xs" data-i18n="studio.aestheticClear"></button>
+                    </div>
+                  </div>
+
+                  <div class="choice-row aesthetic-recipe-row">
+                    <span class="choice-caption" data-i18n="studio.recipeCaption"></span>
+                    <div class="recipe-row-main">
+                      <div id="master-recipe-filter-bar" class="recipe-filter-bar" hidden>
+                        <span id="master-recipe-filter-note" class="recipe-filter-note"></span>
+                        <button id="btn-recipe-toggle-all-themes" type="button" class="btn btn-ghost btn-xs recipe-filter-toggle" hidden></button>
+                      </div>
+                      <div id="master-recipe-pills" class="choice-options recipe-options"></div>
+                      <div id="studio-recipe-combo-bar" class="recipe-combo-bar" hidden></div>
+                      <p id="master-recipe-empty-hint" class="muted recipe-empty-hint" hidden></p>
+                      <button
+                        id="btn-toggle-all-recipes"
+                        type="button"
+                        class="btn btn-ghost btn-xs recipe-expand-btn"
+                        aria-expanded="false"
+                        hidden
+                      ></button>
+                    </div>
+                  </div>
+
+                  <!-- Collapsible Heavy Block #1: Backdrop + 40 Craft Flavor Tags + Custom Flavors + Motif + Palette -->
+                  <div id="studio-aesthetic-finetune" class="studio-collapsible-block">
+                    <div class="studio-collapsible-head">
+                      <div class="studio-collapsible-meta">
+                        <span class="studio-collapsible-title" data-i18n="studio.finetuneTitle"></span>
+                        <span id="studio-finetune-summary" class="studio-collapsible-summary"></span>
+                      </div>
+                      <button
+                        id="btn-toggle-aesthetic-finetune"
+                        type="button"
+                        class="btn btn-ghost btn-xs studio-collapsible-btn"
+                        aria-expanded="false"
+                        aria-controls="studio-finetune-body"
+                      ></button>
+                    </div>
+                    <div id="studio-finetune-body" class="studio-collapsible-body" hidden>
+                      <div class="choice-row">
+                        <span class="choice-caption" data-i18n="studio.backdropCaption"></span>
+                        <div id="mixer-backdrop-pills" class="choice-options" role="radiogroup"></div>
+                      </div>
+
+                      <div class="choice-row flavor-row" data-char-only="true">
+                        <span class="choice-caption" data-i18n="studio.flavorGenre"></span>
+                        <div id="flavor-group-genre" class="choice-options flavor-options" role="group"></div>
+                      </div>
+                      <div class="choice-row flavor-row" data-char-only="true">
+                        <span class="choice-caption" data-i18n="studio.flavorRender"></span>
+                        <div id="flavor-group-render" class="choice-options flavor-options" role="group"></div>
+                      </div>
+                      <div class="choice-row flavor-row" data-char-only="true">
+                        <span class="choice-caption" data-i18n="studio.flavorCraft"></span>
+                        <div id="flavor-group-craft" class="choice-options flavor-options" role="group"></div>
+                      </div>
+
+                      <div class="choice-row custom-flavor-row">
+                        <span class="choice-caption" data-i18n="studio.customFlavorCaption"></span>
+                        <div class="custom-flavor-wrap">
+                          <div id="custom-flavor-tags" class="custom-flavor-tags" hidden></div>
+                          <div class="custom-flavor-bar">
+                            <input
+                              id="custom-flavor-input"
+                              type="text"
+                              class="input input-sm"
+                              autocomplete="off"
+                              spellcheck="false"
+                            />
+                            <button id="btn-add-custom-flavor" type="button" class="btn btn-secondary btn-sm" data-i18n="studio.customFlavorAdd"></button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="choice-row" data-char-only="true">
+                        <span class="choice-caption" data-i18n="studio.motifCaption"></span>
+                        <div id="mixer-motif-pills" class="choice-options" role="radiogroup"></div>
+                      </div>
+                      <div class="choice-row" data-char-only="true">
+                        <span class="choice-caption" data-i18n="studio.paletteCaption"></span>
+                        <div id="mixer-palette-pills" class="choice-options" role="radiogroup"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                </div>
+              </div>
+
+              <!-- 03: Standalone Outfit / Trait 8-Slot Card (Collapsed by default, top-right aligned fold button + live lock chips!) -->
+              <div class="panel-card studio-foldable-card studio-slots-card is-card-collapsed" id="step3-outfit-card">
+                <div id="studio-slots-drawer" class="studio-slots-card-inner">
+                  <div class="step-head studio-card-fold-head studio-slots-card-head">
+                    <div class="step-title-wrap">
+                      <span class="step-badge">03</span>
+                      <div class="studio-slots-head-copy">
+                        <h2 id="step3-outfit-title" data-i18n="studio.step3OutfitTitle"></h2>
+                        <div id="studio-slots-locked-summary" class="studio-locked-chips-wrap"></div>
+                      </div>
+                    </div>
+                    <div class="step-actions">
+                      <button
+                        id="btn-toggle-studio-slots"
+                        type="button"
+                        class="btn btn-secondary btn-sm studio-card-fold-btn studio-collapsible-btn"
+                        aria-expanded="false"
+                        aria-controls="studio-slots-body"
+                      ></button>
+                    </div>
+                  </div>
+                  <div id="studio-slots-body" class="studio-slots-card-body" hidden>
+                    <div class="mix-slots-wrap">
+                      <div class="mix-slots-head">
+                        <div class="mix-slots-caption" data-i18n="studio.slotsCaption"></div>
+                        <div class="step-actions">
+                          <button id="btn-mixer-random" type="button" class="btn btn-primary btn-sm" data-i18n="studio.randomize"></button>
+                          <button id="btn-mixer-unlock" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.unlockAll"></button>
+                        </div>
+                      </div>
+                      <div id="slots-grid" class="slots-grid"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 04: Standalone Character Emotion Card (Foldable card; expand-all emotions below grid) -->
+              <div class="panel-card studio-foldable-card" id="step4-emotion-card" data-char-only="true">
+                <div class="step-head studio-card-fold-head">
+                  <div class="step-title-wrap">
+                    <span class="step-badge">04</span>
+                    <div class="studio-card-head-copy">
+                      <h2 id="step4-emotion-title" data-i18n="studio.step4EmotionTitle"></h2>
+                      <p id="step4-emotion-desc" class="muted studio-card-expanded-desc" data-i18n="studio.step4EmotionDesc"></p>
+                      <span id="step4-collapsed-summary" class="studio-card-collapsed-summary" hidden></span>
+                    </div>
+                  </div>
+                  <div class="step-actions">
+                    <button
+                      id="btn-collapse-step4"
+                      type="button"
+                      class="btn btn-secondary btn-sm studio-card-fold-btn"
+                      aria-expanded="true"
+                      aria-controls="studio-emotion-row"
+                    ></button>
+                  </div>
+                </div>
+                <div id="studio-emotion-row" class="studio-card-fold-body studio-emotion-card-body" data-char-only="true">
+                  <div id="studio-emotion-bar" class="emotion-row-main">
+                    <div class="emotion-toolbar">
+                      <div id="mixer-emotion-modes" class="choice-options emotion-mode-pills" role="radiogroup"></div>
+                      <div id="emotion-group-tabs" class="emotion-group-tabs" role="tablist" hidden></div>
+                    </div>
+                    <div id="mixer-emotion-cards" class="emotion-inline-grid" role="listbox"></div>
+                    <button
+                      id="btn-toggle-all-emotions"
+                      type="button"
+                      class="btn btn-ghost btn-xs recipe-expand-btn"
+                      aria-expanded="false"
+                    ></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 05: Generate Plan (04 on non-character subjects) -->
+              <div class="panel-card" id="step4-generate-card">
+                <div class="step-head">
+                  <div class="step-title-wrap">
+                    <span id="step-gen-badge" class="step-badge">05</span>
+                    <div>
+                      <h2 id="step4-gen-title" data-i18n="studio.step4GenTitle"></h2>
+                      <p id="step4-gen-desc" class="muted" data-i18n="studio.step4GenDesc"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="studio-gen-mode-bar" class="studio-gen-mode-bar" role="radiogroup">
+                  <button id="btn-gen-mode-free" type="button" class="studio-gen-mode-card is-active" role="radio" aria-checked="true" data-gen-mode="free">
+                    <span class="studio-gen-mode-head">
+                      <span class="studio-gen-mode-icon" aria-hidden="true">🎲</span>
+                      <strong data-i18n="studio.genModeFreeTitle"></strong>
+                    </span>
+                    <span class="studio-gen-mode-desc" data-i18n="studio.genModeFreeDesc"></span>
+                  </button>
+                  <button id="btn-gen-mode-ai" type="button" class="studio-gen-mode-card" role="radio" aria-checked="false" data-gen-mode="ai">
+                    <span class="studio-gen-mode-head">
+                      <span class="studio-gen-mode-icon" aria-hidden="true">✨</span>
+                      <strong data-i18n="studio.genModeAiTitle"></strong>
+                    </span>
+                    <span class="studio-gen-mode-desc" data-i18n="studio.genModeAiDesc"></span>
+                  </button>
+                  <button id="btn-open-collection-planner" type="button" class="studio-gen-mode-card is-planner-card" hidden>
+                    <span class="studio-gen-mode-head">
+                      <span class="studio-gen-mode-icon" aria-hidden="true">📋</span>
+                      <strong data-i18n="studio.genModePlannerTitle"></strong>
+                    </span>
+                    <span class="studio-gen-mode-desc" data-i18n="studio.genModePlannerDesc"></span>
+                  </button>
+                </div>
+
+                <div class="mix-goal-card">
+                  <label class="mix-slots-caption" for="studio-goal" data-i18n="studio.goalCaption"></label>
+                  <div class="goal-bar">
+                    <input id="studio-goal" type="text" class="input" autocomplete="off" />
+                    <label id="studio-ai-draft-label" class="ai-draft-toggle is-compact-sync">
+                      <input id="studio-ai-draft-toggle" type="checkbox" />
+                      <span class="ai-toggle-check" aria-hidden="true"></span>
+                      <span id="studio-ai-draft-text" class="ai-toggle-text"></span>
+                    </label>
+                  </div>
+                  <div class="goal-presets-row">
+                    <span class="goal-presets-label" data-i18n="studio.goalPresetsLabel"></span>
+                    <div id="studio-goal-presets" class="goal-presets-list" role="group"></div>
+                    <button
+                      id="btn-clear-goal"
+                      type="button"
+                      class="btn btn-ghost btn-sm goal-clear-btn"
+                      data-i18n="studio.goalPresetClear"
+                      hidden
+                    ></button>
+                  </div>
+                  <div id="studio-ai-auto-recipe-row" class="ai-auto-recipe-row" hidden>
+                    <label class="checkbox-row ai-auto-recipe-toggle">
+                      <input id="studio-ai-auto-recipe-toggle" type="checkbox" checked />
+                      <span data-i18n="studio.aiAutoRecipeToggle"></span>
+                    </label>
+                    <span class="muted ai-auto-recipe-note" data-i18n="studio.aiAutoRecipeHint"></span>
+                  </div>
+                  <p id="studio-ai-draft-hint" class="muted ai-draft-hint"></p>
+                </div>
+
+                <footer class="mix-config-foot">
+                  <div class="mix-foot-info">
+                    <span id="mix-layout-indicator" class="mix-tpl-indicator"></span>
+                    <span id="studio-draft-progress" class="draft-progress-pill" hidden></span>
+                  </div>
+                  <div class="step-actions">
+                    <select id="mix-gen-count" class="select" aria-label="Candidate count">
+                      <option value="1" data-i18n="studio.genCount1"></option>
+                      <option value="4" selected data-i18n="studio.genCount4"></option>
+                    </select>
+                    <button id="btn-generate-candidates" type="button" class="btn btn-primary btn-generate-cta"></button>
+                  </div>
+                </footer>
+              </div>
+
+              <!-- 06: Candidate Cards + Modal Refine + Checkbox Batch Checkout (05 on non-character subjects) -->
+              <div class="panel-card" id="step3-card">
+                <div class="step-head">
+                  <div class="step-title-wrap">
+                    <span id="step-output-badge" class="step-badge">06</span>
+                    <div>
+                      <div class="step-title-line">
+                        <h2 id="studio-output-heading" tabindex="-1" data-i18n="studio.step3Title"></h2>
+                        <span id="candidates-summary-pill" class="badge"></span>
+                      </div>
+                      <p class="muted" data-i18n="studio.step3Desc"></p>
+                    </div>
+                  </div>
+                  <div class="step-actions">
+                    <button id="btn-apply-layout-all" type="button" class="btn btn-secondary btn-sm" data-i18n="studio.applyLayoutAll"></button>
+                    <button id="btn-append-candidates" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.appendCards"></button>
+                    <button id="btn-clear-candidates" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.clearCards"></button>
+                  </div>
+                </div>
+
+                <div id="candidates-grid" class="candidates-grid"></div>
+                <div id="candidates-empty" class="empty-state" hidden data-i18n="studio.cardsEmpty"></div>
+
+                <!-- Batch Checkout Bar (checked cards = batch count) -->
+                <div class="mix-checkout-bar">
+                  <div class="checkout-left">
+                    <div class="checkout-select-actions">
+                      <button id="btn-select-all-cards" type="button" class="btn btn-secondary btn-sm" data-i18n="studio.selectAll"></button>
+                      <button id="btn-clear-selected-cards" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.clearSelected"></button>
+                    </div>
+                    <span id="checkout-hint-text" class="muted" data-i18n="studio.checkoutHint"></span>
+                    <span id="studio-length-warn" class="prompt-length-warn" hidden></span>
+                  </div>
+                  <div class="gen-controls">
+                    <label class="field-inline">
+                      <span data-i18n="studio.modelLabel"></span>
+                      <select id="gen-model" class="select"></select>
+                    </label>
+                    <label class="field-inline">
+                      <span data-i18n="studio.aspectLabel"></span>
+                      <select id="gen-aspect" class="select">
+                        <option value="auto" selected>Auto (16:9)</option>
+                        <option value="16:9">16:9</option>
+                        <option value="2:3">2:3</option>
+                        <option value="3:4">3:4</option>
+                        <option value="3:2">3:2</option>
+                        <option value="1:1">1:1</option>
+                        <option value="9:16">9:16</option>
+                      </select>
+                    </label>
+                    <label class="field-inline">
+                      <span data-i18n="studio.resolutionLabel"></span>
+                      <select id="gen-resolution" class="select">
+                        <option value="1K" data-key="1K">1K</option>
+                        <option value="2K" data-key="2K">2K</option>
+                        <option value="4K" data-key="4K">4K</option>
+                      </select>
+                    </label>
+                    <div class="quote-box">
+                      <span id="gen-quote-text" class="quote-warn" hidden></span>
+                      <button id="btn-generate" type="button" class="btn btn-primary btn-generate-cta"></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Companion Recent Image Queue -->
+              <div class="panel-card studio-queue-card">
+                <div class="step-head">
+                  <div class="step-title-wrap">
+                    <span class="step-badge is-queue-badge" data-i18n="studio.queueBadge"></span>
+                    <div>
+                      <h2 data-i18n="studio.step4Title"></h2>
+                      <p id="studio-step4-desc" class="muted" data-i18n="studio.step4Desc"></p>
+                    </div>
+                  </div>
+                  <div class="step-actions">
+                    <button id="btn-refresh-tasks-inline" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+                <div id="studio-tasks-strip" class="tasks-grid"></div>
+                <div id="studio-tasks-empty" class="empty-state" hidden></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 3: PERSISTENT TASKS -->
+          <section id="panel-tasks" class="workspace-panel" data-panel="tasks" hidden>
+            <div class="title-row">
+              <div>
+                <h1 data-i18n="tasks.heading"></h1>
+                <p class="sub" data-i18n="studio.step4Desc"></p>
+              </div>
+              <div class="toolbar-controls">
+                <div class="pill-group" id="task-filter-pills"></div>
+                <button id="btn-tasks-select-mode" type="button" class="btn btn-ghost btn-sm" hidden></button>
+                <button id="btn-refresh-tasks" type="button" class="btn btn-secondary btn-sm" data-i18n="common.refresh"></button>
+              </div>
+            </div>
+            <div id="tasks-grid" class="tasks-grid"></div>
+            <div id="tasks-more-wrap" class="list-footer" hidden>
+              <button id="btn-tasks-load-more" type="button" class="btn btn-secondary"></button>
+            </div>
+            <div id="tasks-empty" class="empty-state" hidden></div>
+          </section>
+
+          <!-- PANEL 4: ADMIN CONSOLE -->
+          <section id="panel-admin" class="workspace-panel" data-panel="admin" hidden>
+            <div class="title-row">
+              <div>
+                <h1 data-i18n="tab.admin"></h1>
+              </div>
+              <div class="pill-group" id="admin-subtabs">
+                <button type="button" class="pill-btn active" data-admin-tab="moderation" id="btn-admin-tab-moderation" data-i18n="admin.tabModeration"></button>
+                <button type="button" class="pill-btn" data-admin-tab="parts" data-i18n="admin.tabParts"></button>
+                <button type="button" class="pill-btn" data-admin-tab="recipes"><span data-i18n="admin.tabRecipes"></span><span id="admin-tab-recipes-badge" class="pill-count-badge" hidden></span></button>
+                <button type="button" class="pill-btn" data-admin-tab="ai-config" data-i18n="admin.tabAiConfig"></button>
+                <button type="button" class="pill-btn" data-admin-tab="invites" id="btn-admin-tab-invites" data-i18n="admin.tabInvites" hidden></button>
+                <button type="button" class="pill-btn" data-admin-tab="analytics" id="btn-admin-tab-analytics" data-i18n="admin.tabAnalytics" hidden></button>
+                <button type="button" class="pill-btn" data-admin-tab="health" id="btn-admin-tab-health" data-i18n="admin.tabHealth"></button>
+              </div>
+            </div>
+
+            <div id="admin-view-moderation" class="admin-section admin-moderation-stack">
+              <div id="admin-guest-public-card" class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <div class="step-title-line">
+                      <h3 data-i18n="admin.gpTitle"></h3>
+                      <span id="admin-gp-count-badge" class="badge status-approved"></span>
+                    </div>
+                    <p class="muted" data-i18n="admin.gpDesc"></p>
+                  </div>
+                  <div class="step-actions admin-gp-head-actions">
+                    <button id="btn-admin-jump-invites" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.gpJumpInvites"></button>
+                    <button id="btn-admin-gp-refresh" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+
+                <div class="admin-gp-toolbar">
+                  <div id="admin-gp-scope-pills" class="pill-group" role="tablist">
+                    <button type="button" class="pill-btn active" data-gp-scope="public" data-i18n="admin.gpScopePublic"></button>
+                    <button type="button" class="pill-btn" data-gp-scope="private" data-i18n="admin.gpScopePrivate"></button>
+                    <button type="button" class="pill-btn" data-gp-scope="all" data-i18n="admin.gpScopeAll"></button>
+                  </div>
+                  <div class="admin-gp-filters">
+                    <select id="admin-gp-category" class="select select-sm" aria-label="Category">
+                      <option value="" data-i18n="cat.all"></option>
+                      <option value="character" data-i18n="cat.character"></option>
+                      <option value="monster" data-i18n="cat.monster"></option>
+                      <option value="scene" data-i18n="cat.scene"></option>
+                      <option value="prop" data-i18n="cat.prop"></option>
+                      <option value="short_style" data-i18n="cat.short_style"></option>
+                      <option value="voice" data-i18n="cat.voice"></option>
+                    </select>
+                    <input id="admin-gp-search" type="search" class="input input-sm" autocomplete="off" />
+                  </div>
+                </div>
+
+                <div class="admin-gp-quick-bar">
+                  <div class="admin-gp-recent-group">
+                    <span class="muted" data-i18n="admin.gpRecentLabel"></span>
+                    <select id="admin-gp-recent-count" class="select select-sm" aria-label="Recent count">
+                      <option value="10">10</option>
+                      <option value="20" selected>20</option>
+                      <option value="50">50</option>
+                      <option value="100">100</option>
+                    </select>
+                    <button id="btn-admin-gp-recent-on" type="button" class="btn btn-secondary btn-sm" data-i18n="admin.gpRecentOpenBtn"></button>
+                  </div>
+                  <div class="admin-gp-batch-group">
+                    <label class="checkbox-row admin-gp-select-all-lbl">
+                      <input id="admin-gp-select-all" type="checkbox" />
+                      <span id="admin-gp-selected-text"></span>
+                    </label>
+                    <button id="btn-admin-gp-batch-on" type="button" class="btn btn-primary btn-sm" disabled data-i18n="admin.gpBatchOn"></button>
+                    <button id="btn-admin-gp-batch-off" type="button" class="btn btn-ghost btn-sm" disabled data-i18n="admin.gpBatchOff"></button>
+                  </div>
+                </div>
+
+                <div id="admin-gp-list" class="admin-gp-list"></div>
+                <div id="admin-gp-more-wrap" class="list-footer" hidden>
+                  <button id="btn-admin-gp-load-more" type="button" class="btn btn-secondary btn-sm"></button>
+                </div>
+                <div id="admin-gp-empty" class="empty-state" hidden></div>
+              </div>
+
+              <div id="admin-pending-card" class="panel-card">
+                <div class="step-head">
+                  <h3 data-i18n="admin.pendingQueue"></h3>
+                  <div class="step-actions">
+                    <button id="btn-admin-refresh-pending" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                    <button id="btn-admin-create-entry" type="button" class="btn btn-primary btn-sm" data-i18n="admin.createOfficial"></button>
+                  </div>
+                </div>
+                <div id="admin-pending-list" class="pending-list"></div>
+                <div id="admin-pending-empty" class="empty-state" hidden></div>
+              </div>
+
+              <div id="admin-local-entries-card" class="panel-card" hidden>
+                <div class="step-head">
+                  <div>
+                    <div class="step-title-line">
+                      <h3 data-i18n="admin.localEntriesTitle"></h3>
+                      <span id="admin-local-entries-count" class="badge"></span>
+                    </div>
+                    <p class="muted" data-i18n="admin.localEntriesDesc"></p>
+                  </div>
+                  <div class="step-actions">
+                    <button id="btn-admin-local-entries-refresh" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                    <button id="btn-admin-local-create-entry" type="button" class="btn btn-primary btn-sm" data-i18n="admin.localEntriesCreateBtn"></button>
+                  </div>
+                </div>
+                <div class="admin-gp-toolbar">
+                  <div class="admin-gp-filters" style="justify-content:flex-start">
+                    <select id="admin-local-entries-category" class="select select-sm" aria-label="Category">
+                      <option value="" data-i18n="cat.all"></option>
+                      <option value="character" data-i18n="cat.character"></option>
+                      <option value="monster" data-i18n="cat.monster"></option>
+                      <option value="scene" data-i18n="cat.scene"></option>
+                      <option value="prop" data-i18n="cat.prop"></option>
+                      <option value="short_style" data-i18n="cat.short_style"></option>
+                      <option value="voice" data-i18n="cat.voice"></option>
+                    </select>
+                    <input id="admin-local-entries-search" type="search" class="input input-sm" autocomplete="off" />
+                  </div>
+                </div>
+                <div id="admin-local-entries-list" class="admin-gp-list"></div>
+                <div id="admin-local-entries-more-wrap" class="list-footer" hidden>
+                  <button id="btn-admin-local-entries-load-more" type="button" class="btn btn-secondary btn-sm"></button>
+                </div>
+                <div id="admin-local-entries-empty" class="empty-state" hidden></div>
+              </div>
+            </div>
+
+            <div id="admin-view-parts" class="admin-section admin-parts-stack" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.partsTitle"></h3>
+                    <p class="muted" data-i18n="admin.partsDesc"></p>
+                  </div>
+                  <div class="step-actions">
+                    <select id="admin-learn-subject" class="select">
+                      <option value="character" data-i18n="studio.modeCharacter"></option>
+                      <option value="monster" data-i18n="studio.modeMonster"></option>
+                      <option value="scene" data-i18n="studio.modeScene"></option>
+                      <option value="prop" data-i18n="studio.modeProp"></option>
+                    </select>
+                    <button id="btn-admin-extract-parts" type="button" class="btn btn-primary btn-sm" data-i18n="admin.partsExtractBtn"></button>
+                  </div>
+                </div>
+                <textarea id="admin-learn-prompt" class="textarea" rows="5"></textarea>
+                <div class="learn-bar-row">
+                  <div class="ai-mode-status-wrap">
+                    <span id="admin-learn-ai-status" class="muted ai-mode-status"></span>
+                    <button id="btn-admin-learn-go-ai" type="button" class="btn btn-ghost btn-xs" hidden data-i18n="admin.goAiSettingsBtn"></button>
+                  </div>
+                  <div class="row-actions">
+                    <button id="btn-admin-merge-parts" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="admin.partsMergeBtn"></button>
+                    <button id="btn-admin-save-parts" type="button" class="btn btn-primary btn-sm" hidden data-i18n="admin.partsSaveBtn"></button>
+                  </div>
+                </div>
+                <div id="admin-learn-extracted" class="learn-extracted-list" hidden></div>
+              </div>
+
+              <div class="panel-card">
+                <div class="step-head">
+                  <div class="step-title-line">
+                    <h3 data-i18n="admin.partsListTitle"></h3>
+                    <span id="admin-learned-parts-count" class="badge"></span>
+                  </div>
+                  <div class="step-actions admin-parts-toolbar-actions">
+                    <div id="admin-parts-view-toggle" class="pill-group admin-parts-view-toggle" role="tablist" aria-label="Parts view mode">
+                      <button type="button" class="pill-btn active" role="tab" aria-selected="true" data-parts-view="grouped" data-i18n="admin.partsViewGrouped"></button>
+                      <button type="button" class="pill-btn" role="tab" aria-selected="false" data-parts-view="flat" data-i18n="admin.partsViewFlat"></button>
+                    </div>
+                    <select id="admin-parts-filter-subject" class="select">
+                      <option value="" data-i18n="cat.all"></option>
+                      <option value="character" data-i18n="cat.character"></option>
+                      <option value="monster" data-i18n="cat.monster"></option>
+                      <option value="scene" data-i18n="cat.scene"></option>
+                      <option value="prop" data-i18n="cat.prop"></option>
+                    </select>
+                    <input id="admin-parts-search" type="search" class="input" autocomplete="off" />
+                    <button id="btn-admin-refresh-parts" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+                <div id="admin-parts-slot-pills" class="pill-group admin-parts-slot-pills"></div>
+                <div id="admin-learned-parts-list" class="learned-parts-list"></div>
+                <div id="admin-learned-parts-empty" class="empty-state" hidden data-i18n="admin.partsEmpty"></div>
+              </div>
+            </div>
+
+            <div id="admin-view-recipes" class="admin-section admin-recipes-stack" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.recipesDistillTitle"></h3>
+                    <p id="admin-recipes-distill-desc" class="muted" data-i18n="admin.recipesDistillDesc"></p>
+                  </div>
+                  <div class="step-actions">
+                    <select id="admin-recipe-distill-subject" class="select">
+                      <option value="character" data-i18n="studio.modeCharacter"></option>
+                      <option value="monster" data-i18n="studio.modeMonster"></option>
+                      <option value="scene" data-i18n="studio.modeScene"></option>
+                      <option value="prop" data-i18n="studio.modeProp"></option>
+                    </select>
+                    <select id="admin-recipe-distill-style" class="select" aria-label="Target Art Style">
+                      <option value="" data-i18n="admin.recipesDistillStyleAuto"></option>
+                      <option value="真人写实" data-i18n="admin.recipesDistillStyleReal"></option>
+                      <option value="半写实国漫" data-i18n="admin.recipesDistillStyleGuoman"></option>
+                      <option value="3D 卡通" data-i18n="admin.recipesDistillStyleToon"></option>
+                    </select>
+                    <button id="btn-admin-new-recipe" type="button" class="btn btn-secondary btn-sm" data-i18n="admin.recipesNewManualBtn"></button>
+                    <button id="btn-admin-distill-recipe" type="button" class="btn btn-primary btn-sm" data-i18n="admin.recipesDistillBtn"></button>
+                  </div>
+                </div>
+                <textarea id="admin-recipe-distill-input" class="textarea" rows="4"></textarea>
+                <div id="admin-recipe-source-img-bar" class="recipe-source-img-bar" hidden>
+                  <img id="admin-recipe-source-thumb" class="recipe-source-thumb" alt="" />
+                  <div class="recipe-source-img-copy">
+                    <span id="admin-recipe-source-img-note" class="muted" data-i18n="admin.recipesVisionSourceLabel"></span>
+                    <label class="checkbox-row recipe-vision-toggle">
+                      <input id="admin-recipe-vision-toggle" type="checkbox" checked />
+                      <span data-i18n="admin.recipesVisionToggle"></span>
+                    </label>
+                  </div>
+                  <button id="btn-admin-recipe-clear-source-img" type="button" class="btn btn-ghost btn-xs" aria-label="Remove reference image">×</button>
+                </div>
+                <div class="learn-bar-row">
+                  <div class="ai-mode-status-wrap">
+                    <span id="admin-recipe-ai-status" class="muted ai-mode-status"></span>
+                    <button id="btn-admin-recipe-go-ai" type="button" class="btn btn-ghost btn-xs" hidden data-i18n="admin.goAiSettingsBtn"></button>
+                  </div>
+                  <span id="admin-recipe-distill-hint" class="muted"></span>
+                </div>
+                <div id="admin-recipe-draft-box" class="recipe-draft-box" hidden></div>
+              </div>
+
+              <div class="panel-card">
+                <div class="step-head">
+                  <div class="step-title-line">
+                    <h3 id="admin-recipes-list-title" data-i18n="admin.recipesListTitle"></h3>
+                    <span id="admin-recipes-total-badge" class="badge"></span>
+                  </div>
+                  <div class="step-actions admin-recipes-toolbar">
+                    <div id="admin-recipes-subject-pills" class="pill-group"></div>
+                    <div id="admin-recipes-status-pills" class="pill-group"></div>
+                    <input id="admin-recipes-search" type="search" class="input input-sm" autocomplete="off" />
+                    <button id="btn-admin-recipes-preview-batch" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="admin.recipesPreviewBatchBtn"></button>
+                    <button id="btn-admin-recipes-approve-all" type="button" class="btn btn-primary btn-sm" hidden data-i18n="admin.recipesApproveAllBtn"></button>
+                    <button id="btn-admin-refresh-recipes" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+                <div id="admin-recipe-preview-opts" class="recipe-preview-opts-bar">
+                  <span class="recipe-preview-opts-label" data-i18n="admin.recipesPreviewOptsLabel"></span>
+                  <select id="admin-recipe-preview-gender" class="select select-sm" aria-label="样图试跑性别">
+                    <option value="" data-i18n="admin.recipesPreviewGenderAuto"></option>
+                    <option value="女" data-i18n="admin.recipesPreviewGenderFemale"></option>
+                    <option value="男" data-i18n="admin.recipesPreviewGenderMale"></option>
+                    <option value="both" data-i18n="admin.recipesPreviewGenderBoth"></option>
+                  </select>
+                  <select id="admin-recipe-preview-age" class="select select-sm" aria-label="样图试跑年龄段">
+                    <option value="" data-i18n="admin.recipesPreviewAgeAuto"></option>
+                    <option value="儿童">儿童</option>
+                    <option value="少年">少年</option>
+                    <option value="青年">青年</option>
+                    <option value="中年">中年</option>
+                    <option value="老年">老年</option>
+                  </select>
+                  <input
+                    id="admin-recipe-preview-subject"
+                    type="text"
+                    class="input input-sm recipe-preview-subject-input"
+                    maxlength="80"
+                    autocomplete="off"
+                    data-i18n-placeholder="admin.recipesPreviewSubjectPlaceholder"
+                  />
+                  <span class="recipe-preview-opts-hint muted" data-i18n="admin.recipesPreviewOptsHint"></span>
+                </div>
+                <div id="admin-recipes-list" class="admin-recipes-grid"></div>
+                <div id="admin-recipes-empty" class="empty-state" hidden data-i18n="admin.recipesEmpty"></div>
+              </div>
+            </div>
+
+            <div id="admin-view-ai-config" class="admin-section" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.aiTitle"></h3>
+                    <p class="muted" data-i18n="admin.aiDesc"></p>
+                  </div>
+                  <div class="step-actions">
+                    <button id="btn-admin-save-ai" type="button" class="btn btn-primary btn-sm" data-i18n="admin.saveAiConfig"></button>
+                  </div>
+                </div>
+
+                <div class="ai-cfg-block">
+                  <div class="ai-cfg-head">
+                    <strong data-i18n="admin.yirKeyTitle"></strong>
+                    <div class="ai-cfg-head-actions">
+                      <span id="admin-yir-key-status" class="badge"></span>
+                      <a
+                        id="link-admin-get-yir-key"
+                        class="btn btn-secondary btn-sm ai-get-key-link"
+                        href="https://yir.ai/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-i18n="admin.getApiKey"
+                      ></a>
+                    </div>
+                  </div>
+                  <div class="goal-bar">
+                    <input
+                      id="admin-yir-key"
+                      name="yir_gateway_token"
+                      type="text"
+                      class="input mono secret-mask-input"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                    />
+                    <button id="btn-admin-test-yir" type="button" class="btn btn-secondary btn-sm" data-i18n="admin.testKey"></button>
+                    <button id="btn-admin-clear-yir" type="button" class="btn btn-ghost btn-sm" data-i18n="admin.clearKey"></button>
+                  </div>
+                  <div id="admin-yir-test-result" class="ai-test-result" role="status" aria-live="polite" hidden></div>
+                  <div class="form-grid-2 ai-yir-opts">
+                    <label class="field">
+                      <span data-i18n="admin.yirStrategyLabel"></span>
+                      <select id="admin-yir-strategy" class="select"></select>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="admin.yirMaxCostLabel"></span>
+                      <input id="admin-yir-max-cost" type="number" step="0.005" min="0" max="10" class="input mono" placeholder="0" />
+                    </label>
+                  </div>
+                </div>
+
+                <div class="ai-cfg-block">
+                  <div class="ai-cfg-head">
+                    <strong data-i18n="admin.imagePresetsTitle"></strong>
+                    <button id="btn-admin-fetch-image-prices" type="button" class="btn btn-ghost btn-sm" data-i18n="admin.refreshImagePrices"></button>
+                  </div>
+                  <div id="admin-ai-presets-rows" class="pricing-editor"></div>
+                </div>
+
+                <div class="ai-cfg-block">
+                  <div class="ai-cfg-head">
+                    <strong data-i18n="admin.rhKeyTitle"></strong>
+                    <div class="ai-cfg-head-actions">
+                      <span id="admin-rh-key-status" class="badge"></span>
+                      <a
+                        id="link-admin-get-rh-key"
+                        class="btn btn-secondary btn-sm ai-get-key-link"
+                        href="https://www.runninghub.ai/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-i18n="admin.getApiKey"
+                      ></a>
+                    </div>
+                  </div>
+                  <div class="goal-bar">
+                    <input
+                      id="admin-rh-key"
+                      name="runninghub_llm_token"
+                      type="text"
+                      class="input mono secret-mask-input"
+                      autocomplete="off"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
+                    />
+                    <button id="btn-admin-test-rh" type="button" class="btn btn-secondary btn-sm" data-i18n="admin.testKey"></button>
+                    <button id="btn-admin-clear-rh" type="button" class="btn btn-ghost btn-sm" data-i18n="admin.clearKey"></button>
+                  </div>
+                  <div id="admin-rh-test-result" class="ai-test-result" role="status" aria-live="polite" hidden></div>
+                </div>
+
+                <div class="ai-cfg-block">
+                  <div class="ai-cfg-head">
+                    <strong data-i18n="admin.llmModelTitle"></strong>
+                    <button id="btn-admin-fetch-llms" type="button" class="btn btn-ghost btn-sm" data-i18n="admin.fetchLlms"></button>
+                  </div>
+                  <select id="admin-chat-model" class="select" data-trigger-meta="1"></select>
+                  <div id="admin-chat-model-meta" class="ai-llm-price-meta" role="status" aria-live="polite" hidden></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="admin-view-invites" class="admin-section" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.usersTitle"></h3>
+                    <p class="muted" data-i18n="admin.usersDesc"></p>
+                  </div>
+                  <button id="btn-admin-refresh-invites" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                </div>
+                <div id="admin-users-list" class="invites-table-wrap"></div>
+              </div>
+            </div>
+
+            <div id="admin-view-analytics" class="admin-section admin-analytics-stack" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.analyticsTitle"></h3>
+                    <p id="admin-analytics-desc" class="muted" data-i18n="admin.analyticsDesc"></p>
+                  </div>
+                  <div class="step-actions admin-analytics-toolbar">
+                    <div id="admin-analytics-range-pills" class="pill-group" role="tablist">
+                      <button type="button" class="pill-btn" data-analytics-days="1" data-i18n="admin.analyticsRange1"></button>
+                      <button type="button" class="pill-btn active" data-analytics-days="7" data-i18n="admin.analyticsRange7"></button>
+                      <button type="button" class="pill-btn" data-analytics-days="30" data-i18n="admin.analyticsRange30"></button>
+                    </div>
+                    <button id="btn-admin-refresh-analytics" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+                <div id="admin-analytics-kpis" class="analytics-kpi-grid"></div>
+              </div>
+
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 data-i18n="admin.analyticsTrendTitle"></h3>
+                    <p id="admin-analytics-range-label" class="muted"></p>
+                  </div>
+                </div>
+                <div id="admin-analytics-trend" class="analytics-trend-list"></div>
+              </div>
+
+              <div class="analytics-two-col">
+                <div class="panel-card">
+                  <div class="step-head">
+                    <div>
+                      <h3 data-i18n="admin.analyticsSourcesTitle"></h3>
+                      <p class="muted" data-i18n="admin.analyticsSourcesDesc"></p>
+                    </div>
+                  </div>
+                  <div id="admin-analytics-sources" class="analytics-rank-list"></div>
+                  <div id="admin-analytics-sources-empty" class="empty-state" hidden data-i18n="admin.analyticsEmpty"></div>
+                  <div class="analytics-promo-box">
+                    <div class="analytics-promo-head" data-i18n="admin.analyticsPromoTitle"></div>
+                    <div id="admin-analytics-promo-links" class="analytics-promo-links"></div>
+                  </div>
+                </div>
+
+                <div class="panel-card">
+                  <div class="step-head">
+                    <div>
+                      <h3 data-i18n="admin.analyticsTopEntriesTitle"></h3>
+                      <p class="muted" data-i18n="admin.analyticsTopEntriesDesc"></p>
+                    </div>
+                  </div>
+                  <div id="admin-analytics-top-entries" class="analytics-rank-list"></div>
+                  <div id="admin-analytics-top-empty" class="empty-state" hidden data-i18n="admin.analyticsEmpty"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="admin-view-health" class="admin-section" hidden>
+              <div class="panel-card">
+                <div class="step-head">
+                  <div>
+                    <h3 id="admin-health-title" data-i18n="admin.healthTitle"></h3>
+                    <p id="admin-health-meta" class="muted" data-i18n="admin.healthDesc"></p>
+                  </div>
+                  <div class="step-actions">
+                    <button id="btn-admin-refresh-health" type="button" class="btn btn-ghost btn-sm" data-i18n="common.refresh"></button>
+                  </div>
+                </div>
+                <div id="admin-health-summary" class="summary-grid"></div>
+                <div id="admin-health-list" class="health-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== ONLINE PRODUCT INTRO & DEMO ==================== -->
+          <section class="workspace-panel online-only-el" data-panel="intro" id="panel-intro" hidden>
+            <div class="intro-shell">
+              <div class="panel-card intro-hero">
+                <span class="badge intro-hero-badge" data-i18n="intro.heroBadge"></span>
+                <h2 class="intro-hero-title" data-i18n="intro.heroTitle"></h2>
+                <p class="muted intro-hero-desc" data-i18n="intro.heroDesc"></p>
+                <div class="intro-hero-actions">
+                  <button type="button" class="btn btn-primary" id="btn-intro-play-hero" data-i18n="intro.ctaWatch"></button>
+                  <button type="button" class="btn btn-ghost" id="btn-intro-go-catalog" data-i18n="intro.ctaCatalog"></button>
+                </div>
+              </div>
+
+              <div class="panel-card intro-demo-card" id="intro-demo-section">
+                <div class="intro-section-head">
+                  <h3 class="intro-section-title" data-i18n="intro.demoTitle"></h3>
+                  <span class="muted intro-section-meta" data-i18n="intro.demoMeta"></span>
+                </div>
+                <div class="intro-demo-shell">
+                  <div class="intro-demo-stage">
+                    <div class="intro-video-wrap" id="intro-video-wrap">
+                      <video id="intro-demo-video" controls playsinline preload="metadata"></video>
+                      <button type="button" class="intro-play-overlay" id="intro-play-overlay" aria-label="播放镜集工作台产品演示视频">
+                        <span class="intro-play-circle" aria-hidden="true"><i></i></span>
+                        <span class="intro-play-label" data-i18n="intro.playLabel"></span>
+                      </button>
+                    </div>
+                    <div class="intro-demo-bar">
+                      <div class="intro-spec-pills">
+                        <span data-i18n="intro.specOffline"></span>
+                        <span data-i18n="intro.specNoKey"></span>
+                        <span data-i18n="intro.specRecipes"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <aside class="intro-chapters" aria-label="视频章节目录">
+                    <div class="intro-chapter-head">
+                      <strong data-i18n="intro.chapterHeading"></strong>
+                      <span data-i18n="intro.chapterHint"></span>
+                    </div>
+                    <div class="intro-chapter-list" id="intro-chapter-list">
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="0" aria-current="true"><time>00:00</time><span><b data-i18n="intro.ch1Title"></b><small data-i18n="intro.ch1Desc"></small></span></button>
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="10.7"><time>00:11</time><span><b data-i18n="intro.ch2Title"></b><small data-i18n="intro.ch2Desc"></small></span></button>
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="24.6"><time>00:25</time><span><b data-i18n="intro.ch3Title"></b><small data-i18n="intro.ch3Desc"></small></span></button>
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="38.3"><time>00:38</time><span><b data-i18n="intro.ch4Title"></b><small data-i18n="intro.ch4Desc"></small></span></button>
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="53.0"><time>00:53</time><span><b data-i18n="intro.ch5Title"></b><small data-i18n="intro.ch5Desc"></small></span></button>
+                      <button type="button" class="intro-chapter-btn" data-intro-seek="65.4"><time>01:05</time><span><b data-i18n="intro.ch6Title"></b><small data-i18n="intro.ch6Desc"></small></span></button>
+                    </div>
+                  </aside>
+                </div>
+              </div>
+
+              <div class="panel-card intro-section-card">
+                <div class="intro-section-head">
+                  <h3 class="intro-section-title" data-i18n="intro.featuresHeading"></h3>
+                  <span class="muted intro-section-meta" data-i18n="intro.featuresSub"></span>
+                </div>
+                <div class="intro-features-grid">
+                  <article class="intro-feature-item">
+                    <span class="intro-feature-tag" data-i18n="intro.f1Tag"></span>
+                    <h4 data-i18n="intro.f1Title"></h4>
+                    <p data-i18n="intro.f1Desc"></p>
+                    <button type="button" class="text-link-btn intro-feature-jump" data-intro-jump="10.7" data-i18n="intro.f1Jump"></button>
+                  </article>
+                  <article class="intro-feature-item">
+                    <span class="intro-feature-tag" data-i18n="intro.f2Tag"></span>
+                    <h4 data-i18n="intro.f2Title"></h4>
+                    <p data-i18n="intro.f2Desc"></p>
+                    <button type="button" class="text-link-btn intro-feature-jump" data-intro-jump="24.6" data-i18n="intro.f2Jump"></button>
+                  </article>
+                  <article class="intro-feature-item">
+                    <span class="intro-feature-tag" data-i18n="intro.f3Tag"></span>
+                    <h4 data-i18n="intro.f3Title"></h4>
+                    <p data-i18n="intro.f3Desc"></p>
+                    <button type="button" class="text-link-btn intro-feature-jump" data-intro-jump="38.3" data-i18n="intro.f3Jump"></button>
+                  </article>
+                  <article class="intro-feature-item">
+                    <span class="intro-feature-tag" data-i18n="intro.f4Tag"></span>
+                    <h4 data-i18n="intro.f4Title"></h4>
+                    <p data-i18n="intro.f4Desc"></p>
+                    <button type="button" class="text-link-btn intro-feature-jump" data-intro-jump="53.0" data-i18n="intro.f4Jump"></button>
+                  </article>
+                  <article class="intro-feature-item">
+                    <span class="intro-feature-tag" data-i18n="intro.f5Tag"></span>
+                    <h4 data-i18n="intro.f5Title"></h4>
+                    <p data-i18n="intro.f5Desc"></p>
+                    <button type="button" class="text-link-btn intro-feature-jump" data-intro-jump="65.4" data-i18n="intro.f5Jump"></button>
+                  </article>
+                </div>
+              </div>
+
+              <div class="panel-card intro-faq-card">
+                <div class="intro-section-head">
+                  <h3 class="intro-section-title" data-i18n="intro.faqHeading"></h3>
+                  <span class="muted intro-section-meta" data-i18n="intro.faqSub"></span>
+                </div>
+                <div class="intro-faq-list">
+                  <details open>
+                    <summary data-i18n="intro.q1"></summary>
+                    <p data-i18n="intro.a1"></p>
+                  </details>
+                  <details>
+                    <summary data-i18n="intro.q2"></summary>
+                    <p data-i18n="intro.a2"></p>
+                  </details>
+                  <details>
+                    <summary data-i18n="intro.q3"></summary>
+                    <p data-i18n="intro.a3"></p>
+                  </details>
+                  <details>
+                    <summary data-i18n="intro.q4"></summary>
+                    <p data-i18n="intro.a4"></p>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== GUIDE & FAQ ==================== -->
+          <section class="workspace-panel" data-panel="guide" id="panel-guide" hidden>
+            <div class="guide-shell">
+              <div class="panel-card guide-hero">
+                <span id="guide-hero-badge" class="badge guide-hero-badge"></span>
+                <h2 id="guide-hero-title" class="guide-hero-title"></h2>
+                <p id="guide-hero-desc" class="muted guide-hero-desc"></p>
+                <div id="guide-jump-pills" class="guide-jump-pills">
+                  <button type="button" class="pill-btn" data-guide-jump="guide-sec-quick" id="btn-guide-jump-quick"></button>
+                  <button type="button" class="pill-btn" data-guide-jump="guide-sec-modules" id="btn-guide-jump-modules"></button>
+                  <button type="button" class="pill-btn" data-guide-jump="guide-sec-faq" id="btn-guide-jump-faq"></button>
+                </div>
+              </div>
+
+              <div class="panel-card guide-section" id="guide-sec-quick">
+                <h3 id="guide-quick-title" class="guide-section-title"></h3>
+                <div id="guide-quick-grid" class="guide-quick-grid"></div>
+              </div>
+
+              <div class="panel-card guide-section" id="guide-sec-modules">
+                <h3 id="guide-modules-title" class="guide-section-title"></h3>
+                <div id="guide-modules-grid" class="guide-modules-grid"></div>
+              </div>
+
+              <div class="panel-card guide-section" id="guide-sec-faq">
+                <h3 id="guide-faq-title" class="guide-section-title"></h3>
+                <div id="guide-faq-list" class="guide-faq-list"></div>
+              </div>
+            </div>
+          </section>
+        </main>
+
+      <!-- ONLINE MODE 4-COLUMN FREE SITE FOOTER (hidden in local mode) -->
+      <footer class="site-footer">
+        <div class="site-footer-inner">
+          <div class="site-footer-grid">
+            <div class="site-footer-brand">
+              <button type="button" class="site-brand site-brand-btn" data-footer-tab="catalog">
+                <span class="site-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="site-brand-name" data-i18n="brand.onlineTitleFull">镜集 · 提示词设定库</span>
+              </button>
+              <p data-i18n="footer.tagline"></p>
+            </div>
+
+            <div class="site-footer-col">
+              <h4 data-i18n="footer.productTitle"></h4>
+              <ul class="site-footer-links">
+                <li><button type="button" data-footer-tab="intro" data-i18n="tab.intro"></button></li>
+                <li><button type="button" data-footer-tab="catalog" data-i18n="tab.catalog"></button></li>
+                <li><button type="button" data-footer-tab="studio" data-i18n="tab.studio"></button></li>
+              </ul>
+            </div>
+
+            <div class="site-footer-col">
+              <h4 data-i18n="footer.supportTitle"></h4>
+              <ul class="site-footer-links">
+                <li><button type="button" data-footer-tab="guide" data-i18n="tab.guide"></button></li>
+                <li><button type="button" data-info-doc="safety" data-i18n="footer.safety"></button></li>
+                <li><button type="button" data-info-doc="faq" data-i18n="footer.faq"></button></li>
+              </ul>
+            </div>
+
+            <div class="site-footer-col">
+              <h4 data-i18n="footer.legalTitle"></h4>
+              <ul class="site-footer-links">
+                <li><button type="button" data-info-doc="free-terms" data-i18n="footer.tos"></button></li>
+                <li><button type="button" data-info-doc="privacy" data-i18n="footer.privacy"></button></li>
+                <li><button type="button" data-info-doc="aup" data-i18n="footer.aup"></button></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="site-footer-bottom">
+            <span data-i18n="footer.copyright"></span>
+            <span id="footer-compliance-line" data-i18n="footer.complianceNote"></span>
+          </div>
+        </div>
+      </footer>
+      </div><!-- /.shell-content-col -->
+    </div>
+
+    <!-- AUTH & PROFILE MODAL -->
+    <dialog id="modal-auth" class="modal">
+      <div class="modal-card modal-fixed auth-modal-card">
+        <div id="auth-profile-head" class="modal-head" hidden>
+          <h3 id="auth-modal-title"></h3>
+          <button type="button" class="btn-icon" data-close-modal="modal-auth" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body auth-modal-body">
+          <div id="auth-guest-views">
+            <!-- Sleek Centered Top Bar: Back Arrow (Step 2) · Brand · Close -->
+            <div class="auth-dialog-top">
+              <button
+                id="btn-otp-back"
+                type="button"
+                class="auth-top-icon-btn"
+                aria-label="Back"
+                hidden
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 12H5" />
+                  <polyline points="12 19 5 12 12 5" />
+                </svg>
+              </button>
+              <span id="auth-top-spacer" class="auth-top-spacer" aria-hidden="true"></span>
+
+              <div class="auth-brand-center" aria-hidden="true">
+                <span class="site-brand-icon"><i></i><i></i><i></i></span>
+                <span class="auth-brand-text">镜集提示词库</span>
+              </div>
+
+              <button type="button" class="auth-top-icon-btn" data-close-modal="modal-auth" aria-label="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- STEP 1: Passwordless Email Input -->
+            <div id="auth-step-entry" class="auth-step-pane">
+              <div class="auth-step-hero">
+                <h3 data-i18n="auth.welcomeTitle"></h3>
+                <p class="auth-quick-subtitle" data-i18n="auth.quickSubtitle"></p>
+              </div>
+
+              <form id="form-email-otp" class="stack-form" novalidate>
+                <input
+                  id="otp-email"
+                  type="email"
+                  class="input auth-email-input"
+                  required
+                  autocomplete="email"
+                  aria-label="Email"
+                />
+
+                <button id="btn-send-otp" type="submit" class="btn-auth-cta" disabled data-i18n="auth.continueEmailBtn"></button>
+              </form>
+
+              <p class="auth-legal-note auth-legal-center">
+                <span data-i18n="auth.loginLegalPrefix"></span>
+                <button id="btn-quick-view-rules" type="button" class="text-link-btn" data-i18n="auth.rulesLink"></button>
+                <span data-i18n="auth.acceptRulesAnd"></span>
+                <button type="button" class="text-link-btn" data-info-doc="privacy" data-i18n="auth.privacyLink"></button>
+              </p>
+            </div>
+
+            <!-- STEP 2: 6-Box OTP -->
+            <form id="form-otp-verify" class="auth-step-pane auth-otp-pane" hidden novalidate>
+              <div class="auth-step-hero">
+                <h3 data-i18n="auth.checkEmailTitle"></h3>
+                <p id="otp-sent-hint" class="auth-quick-subtitle"></p>
+              </div>
+
+              <div id="otp-digit-grid" class="otp-digit-grid" role="group" aria-label="6-digit verification code">
+                <input type="text" class="otp-digit-box" data-otp-idx="0" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1" />
+                <input type="text" class="otp-digit-box" data-otp-idx="1" inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+                <input type="text" class="otp-digit-box" data-otp-idx="2" inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+                <input type="text" class="otp-digit-box" data-otp-idx="3" inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+                <input type="text" class="otp-digit-box" data-otp-idx="4" inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+                <input type="text" class="otp-digit-box" data-otp-idx="5" inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+              </div>
+
+              <button id="btn-verify-otp" type="submit" class="btn-auth-cta" disabled data-i18n="auth.continueVerifyBtn"></button>
+
+              <div class="auth-resend-wrap">
+                <button id="btn-resend-otp" type="button" class="auth-resend-link" data-i18n="auth.resendOtpBtn"></button>
+              </div>
+            </form>
+          </div>
+
+          <div id="auth-profile-view" hidden>
+            <div id="profile-summary" class="profile-summary"></div>
+            <form id="form-profile" class="stack-form">
+              <label class="field">
+                <span data-i18n="auth.nickname"></span>
+                <input id="profile-nickname" type="text" class="input" maxlength="40" />
+              </label>
+              <div class="row-actions">
+                <button type="submit" class="btn btn-primary" data-i18n="common.save"></button>
+                <button id="btn-logout" type="button" class="btn btn-ghost" data-i18n="auth.logoutBtn"></button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ENTRY DETAIL / SUBMIT MODAL (Pinned Header + Scrollable Body + Pinned Footer) -->
+    <dialog id="modal-entry" class="modal">
+      <div class="modal-card modal-fixed modal-detail-shell">
+        <div class="modal-head modal-detail-head">
+          <div class="modal-head-stack">
+            <div class="modal-title-edit-group">
+              <h3 id="entry-modal-title" tabindex="-1" autofocus></h3>
+              <span id="entry-submit-head-badge" class="badge" hidden></span>
+              <button id="btn-entry-rename" type="button" class="btn-rename-inline" hidden aria-label="Rename" title="改名">✎</button>
+              <div id="entry-rename-box" class="modal-rename-box" hidden>
+                <input id="entry-rename-input" type="text" class="input modal-rename-input" maxlength="160" autocomplete="off" />
+                <button id="btn-entry-rename-save" type="button" class="btn btn-primary btn-xs" data-i18n="common.save"></button>
+                <button id="btn-entry-rename-cancel" type="button" class="btn btn-ghost btn-xs" data-i18n="common.cancel"></button>
+              </div>
+            </div>
+            <div id="entry-detail-badges" class="detail-badges"></div>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-entry" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div id="entry-detail-view" class="detail-layout" hidden>
+            <div class="detail-stage-col">
+              <div class="detail-stage-sticky">
+                <div class="detail-stage" id="detail-stage">
+                  <img id="detail-main-img" class="detail-main-img" alt="" hidden />
+                  <div id="detail-no-img" class="detail-no-img" data-i18n="detail.noImage" hidden></div>
+                </div>
+                <div id="detail-stage-bar" class="detail-stage-bar" hidden>
+                  <span id="detail-img-caption" class="muted"></span>
+                </div>
+                <div id="entry-detail-images" class="detail-thumbs" hidden></div>
+              </div>
+            </div>
+
+            <div class="detail-info-col">
+              <div class="detail-box detail-prompt-card">
+                <div class="detail-box-head detail-prompt-head">
+                  <div class="detail-box-title-group">
+                    <span class="detail-section-label" data-i18n="detail.promptTitle"></span>
+                    <span id="entry-detail-charcount" class="detail-char-count"></span>
+                  </div>
+                  <div class="detail-box-actions">
+                    <select
+                      id="entry-detail-layout-select"
+                      class="select select-xs detail-layout-select"
+                      data-popover-align="end"
+                      aria-label="Switch multiview layout"
+                      hidden
+                    ></select>
+                    <select
+                      id="entry-detail-emotion-select"
+                      class="select select-xs detail-emotion-select"
+                      data-popover-align="end"
+                      aria-label="Switch character emotion"
+                      hidden
+                    ></select>
+                    <button id="btn-detail-copy-inline" type="button" class="btn btn-ghost btn-xs" data-i18n="common.copy"></button>
+                  </div>
+                </div>
+                <pre id="entry-detail-body" class="prompt-pre"></pre>
+              </div>
+            </div>
+          </div>
+
+          <form id="form-entry-submit" class="entry-submit-form" hidden>
+            <div class="entry-submit-layout">
+              <div id="entry-admin-controls" class="entry-submit-media-col" hidden>
+                <section class="entry-submit-section entry-media-card">
+                  <div class="entry-submit-section-head">
+                    <span class="entry-submit-section-title" data-i18n="entry.secMedia"></span>
+                    <span id="entry-media-status-pill" class="badge" hidden></span>
+                  </div>
+
+                  <div id="entry-attached-image-wrap" class="entry-attached-image-card" hidden>
+                    <div class="entry-attached-stage">
+                      <img id="entry-attached-image-thumb" class="entry-attached-image-thumb" alt="" />
+                    </div>
+                    <div class="entry-attached-image-bar">
+                      <div class="entry-attached-image-info">
+                        <strong id="entry-attached-image-title" data-i18n="entry.attachedImageTitle"></strong>
+                        <span id="entry-attached-image-meta" class="muted"></span>
+                      </div>
+                      <button id="btn-entry-remove-attached-img" type="button" class="btn btn-ghost btn-xs" data-i18n="entry.removeAttachedImage"></button>
+                    </div>
+                  </div>
+
+                  <label id="entry-upload-empty" for="entry-image-file" class="entry-upload-empty">
+                    <span class="entry-upload-empty-icon" aria-hidden="true">↑</span>
+                    <strong data-i18n="entry.uploadEmptyTitle"></strong>
+                    <span class="muted" data-i18n="entry.uploadEmptyHint"></span>
+                  </label>
+
+                  <div class="entry-file-picker-row">
+                    <label for="entry-image-file" class="btn btn-secondary btn-sm entry-file-trigger">
+                      <span id="entry-file-trigger-label" data-i18n="admin.uploadImage"></span>
+                    </label>
+                    <input id="entry-image-file" type="file" accept="image/png,image/jpeg,image/webp" class="entry-file-input-hidden" />
+                    <div id="entry-local-file-chip" class="entry-local-file-chip" hidden>
+                      <span id="entry-local-file-name"></span>
+                      <button id="btn-entry-clear-local-file" type="button" class="btn-icon-xs" aria-label="Clear file">×</button>
+                    </div>
+                  </div>
+                </section>
+
+                <section id="entry-guest-public-wrap" class="entry-submit-section entry-scope-card">
+                  <div class="entry-submit-section-title" data-i18n="entry.secVisibility"></div>
+                  <label class="checkbox-row entry-guest-checkbox">
+                    <input id="entry-guest-public" type="checkbox" />
+                    <span data-i18n="entry.guestPublicLabel"></span>
+                  </label>
+                </section>
+              </div>
+
+              <div class="entry-submit-fields-col">
+                <div id="entry-submit-notice-box" class="entry-submit-notice-box">
+                  <p id="entry-submit-notice" class="entry-submit-notice"></p>
+                </div>
+
+                <section class="entry-submit-section">
+                  <div class="entry-submit-section-title" data-i18n="entry.secMeta"></div>
+                  <div class="entry-grid-title-cat">
+                    <label class="field">
+                      <span data-i18n="entry.titleLabel"></span>
+                      <input id="entry-title" type="text" class="input" required maxlength="160" autocomplete="off" />
+                    </label>
+                    <label class="field">
+                      <span data-i18n="entry.categoryLabel"></span>
+                      <select id="entry-category" class="select">
+                        <option value="character" data-i18n="cat.character"></option>
+                        <option value="monster" data-i18n="cat.monster"></option>
+                        <option value="scene" data-i18n="cat.scene"></option>
+                        <option value="prop" data-i18n="cat.prop"></option>
+                        <option value="short_style" data-i18n="cat.short_style"></option>
+                        <option value="voice" data-i18n="cat.voice"></option>
+                      </select>
+                    </label>
+                  </div>
+                  <div class="form-row-2">
+                    <label class="field">
+                      <span data-i18n="entry.themeLabel"></span>
+                      <input id="entry-theme" type="text" class="input" list="entry-theme-datalist" placeholder="古风仙侠 / 西方奇幻 / 现代都市" autocomplete="off" />
+                      <datalist id="entry-theme-datalist">
+                        <option value="古风仙侠"></option>
+                        <option value="西方奇幻"></option>
+                        <option value="现代都市"></option>
+                        <option value="赛博科幻"></option>
+                        <option value="民国复古"></option>
+                        <option value="现代怪谈"></option>
+                        <option value="科幻废土"></option>
+                        <option value="其他"></option>
+                      </datalist>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="catalog.filterStyle"></span>
+                      <select id="entry-style" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="半写实国漫">半写实国漫</option>
+                        <option value="真人写实">真人写实</option>
+                        <option value="3D 卡通">3D 卡通</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div id="entry-character-meta-row" class="form-row-3">
+                    <label class="field">
+                      <span data-i18n="catalog.filterGender"></span>
+                      <select id="entry-gender" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="女">女</option>
+                        <option value="男">男</option>
+                        <option value="自由混搭">自由混搭</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="studio.filterAge"></span>
+                      <select id="entry-age-band" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="儿童">儿童</option>
+                        <option value="少年">少年</option>
+                        <option value="青年">青年</option>
+                        <option value="中年">中年</option>
+                        <option value="老年">老年</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="entry.ageExactLabel"></span>
+                      <input id="entry-age" type="number" min="0" max="120" class="input" placeholder="22" />
+                    </label>
+                  </div>
+                  <div id="entry-monster-meta-row" class="form-row-2" hidden>
+                    <label class="field">
+                      <span data-i18n="catalog.filterBodyType"></span>
+                      <select id="entry-body-type" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="四足走兽">四足走兽</option>
+                        <option value="人形妖魔">人形妖魔</option>
+                        <option value="飞翼龙禽">飞翼龙禽</option>
+                        <option value="水族蛇虫">水族蛇虫</option>
+                        <option value="灵体机关">灵体机关</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="catalog.filterSizeTier"></span>
+                      <select id="entry-size-tier" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="萌宠伴生">萌宠伴生</option>
+                        <option value="普通小怪">普通小怪</option>
+                        <option value="精英坐骑">精英坐骑</option>
+                        <option value="巨型BOSS">巨型BOSS</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div id="entry-style-model-row" class="form-row-2">
+                    <label class="field">
+                      <span data-i18n="catalog.filterModel"></span>
+                      <select id="entry-model" class="select">
+                        <option value="" data-i18n="entry.metaUnspecified"></option>
+                        <option value="GPT">OpenAI GPT Image</option>
+                        <option value="NanoBanana">Google Nano Banana</option>
+                        <option value="Seedream">Seedream</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span data-i18n="catalog.filterVersion"></span>
+                      <input id="entry-model-version" type="text" class="input" list="entry-model-version-datalist" placeholder="GPT Image 2" autocomplete="off" />
+                      <datalist id="entry-model-version-datalist">
+                        <option value="GPT Image 2"></option>
+                        <option value="GPT Image 2.5"></option>
+                        <option value="GPT Image 2.6"></option>
+                        <option value="Nano Banana 2"></option>
+                        <option value="Nano Banana Pro"></option>
+                      </datalist>
+                    </label>
+                  </div>
+                </section>
+
+                <section class="entry-submit-section entry-prompt-section">
+                  <div class="entry-submit-section-head">
+                    <label for="entry-body" class="entry-submit-section-title" data-i18n="entry.bodyLabel"></label>
+                    <span id="entry-body-charcount" class="detail-char-count"></span>
+                  </div>
+                  <textarea id="entry-body" class="textarea entry-body-textarea" rows="8" required></textarea>
+                </section>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="entry-detail-foot" class="modal-foot detail-modal-foot" hidden>
+          <div class="row-actions">
+            <button id="btn-detail-like" type="button" class="btn btn-ghost btn-sm"></button>
+            <button id="btn-detail-fav" type="button" class="btn btn-ghost btn-sm"></button>
+            <button id="btn-detail-guest-public" type="button" class="btn btn-ghost btn-sm" hidden></button>
+            <button id="btn-detail-delete" type="button" class="btn btn-ghost btn-sm btn-danger-ghost" hidden data-i18n="detail.deleteEntry"></button>
+          </div>
+          <div class="row-actions">
+            <button id="btn-detail-learn" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.learnExtractBtn"></button>
+            <button id="btn-detail-distill-recipe" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.distillRecipeFromItemBtn"></button>
+            <button id="btn-detail-copy" type="button" class="btn btn-secondary btn-sm" data-i18n="detail.copyPrompt"></button>
+            <button id="btn-detail-studio" type="button" class="btn btn-primary btn-sm" data-i18n="catalog.sendToStudio"></button>
+          </div>
+        </div>
+
+        <div id="entry-submit-foot" class="modal-foot entry-submit-foot" hidden>
+          <span id="entry-submit-foot-hint" class="muted entry-submit-foot-hint"></span>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-entry" data-i18n="common.cancel"></button>
+            <button id="btn-entry-submit-confirm" type="submit" form="form-entry-submit" class="btn btn-primary btn-sm" data-i18n="entry.submitConfirm"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- MASTER RECIPE CREATE / EDIT MODAL -->
+    <dialog id="modal-recipe-edit" class="modal">
+      <div class="modal-card modal-fixed recipe-edit-modal-card">
+        <div class="modal-head">
+          <div class="cand-modal-title-group">
+            <h3 id="recipe-edit-modal-title"></h3>
+            <span id="recipe-edit-head-badge" class="badge" hidden></span>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-recipe-edit" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body recipe-edit-modal-body">
+          <form id="form-recipe-edit" class="form-stack recipe-edit-form">
+            <section class="recipe-edit-section">
+              <div class="recipe-edit-section-title" data-i18n="admin.recipeSecBasic"></div>
+              <div class="recipe-grid-primary">
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldLabelZh"></span>
+                  <input id="recipe-edit-label-zh" type="text" class="input" required maxlength="48" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldSubject"></span>
+                  <select id="recipe-edit-subject" class="select">
+                    <option value="character" data-i18n="studio.modeCharacter"></option>
+                    <option value="monster" data-i18n="studio.modeMonster"></option>
+                    <option value="scene" data-i18n="studio.modeScene"></option>
+                    <option value="prop" data-i18n="studio.modeProp"></option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldBadgeZh"></span>
+                  <input id="recipe-edit-badge-zh" type="text" class="input" maxlength="16" autocomplete="off" />
+                </label>
+              </div>
+              <div class="recipe-grid-secondary">
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldLabelEn"></span>
+                  <input id="recipe-edit-label-en" type="text" class="input" maxlength="64" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldSort"></span>
+                  <input id="recipe-edit-sort" type="number" min="0" max="9999" value="100" class="input" />
+                </label>
+              </div>
+            </section>
+
+            <section class="recipe-edit-section">
+              <div class="recipe-edit-section-title" data-i18n="admin.recipeSecCategory"></div>
+              <div class="form-row-2">
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldTheme"></span>
+                  <select id="recipe-edit-theme" class="select">
+                    <option value="">不限定</option>
+                    <option value="古风仙侠">古风仙侠</option>
+                    <option value="现代都市">现代都市</option>
+                    <option value="西方奇幻">西方奇幻</option>
+                    <option value="赛博科幻">赛博科幻</option>
+                    <option value="民国复古">民国复古</option>
+                    <option value="现代怪谈">现代怪谈</option>
+                    <option value="科幻废土">科幻废土</option>
+                    <option value="其他">其他</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldStyle"></span>
+                  <select id="recipe-edit-style" class="select">
+                    <option value="">不限定</option>
+                    <option value="半写实国漫">半写实国漫</option>
+                    <option value="真人写实">真人写实</option>
+                    <option value="3D 卡通">3D 卡通</option>
+                  </select>
+                </label>
+              </div>
+              <div id="recipe-edit-monster-row" class="form-row-2" hidden>
+                <label class="field">
+                  <span data-i18n="studio.filterBodyType"></span>
+                  <select id="recipe-edit-body-type" class="select">
+                    <option value="">不限定</option>
+                    <option value="四足走兽">四足走兽</option>
+                    <option value="人形妖魔">人形妖魔</option>
+                    <option value="飞翼龙禽">飞翼龙禽</option>
+                    <option value="水族蛇虫">水族蛇虫</option>
+                    <option value="灵体机关">灵体机关</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="studio.filterSizeTier"></span>
+                  <select id="recipe-edit-size-tier" class="select">
+                    <option value="">不限定</option>
+                    <option value="萌宠伴生">萌宠伴生</option>
+                    <option value="普通小怪">普通小怪</option>
+                    <option value="精英坐骑">精英坐骑</option>
+                    <option value="巨型BOSS">巨型BOSS</option>
+                  </select>
+                </label>
+              </div>
+              <div class="recipe-grid-layout">
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldLayout"></span>
+                  <select id="recipe-edit-layout" class="select">
+                    <option value="">跟随当前版面</option>
+                    <option value="character-collector-bible">R11 · 典藏全案设定集 (2:3)</option>
+                    <option value="character-hero-poster">R12 · 电影级氛围主立绘 (2:3)</option>
+                    <option value="character-breakdown">R10 · 角色详细设定板 (16:9)</option>
+                    <option value="character-sheet">R02 · 正脸特写＋三视图 (16:9)</option>
+                    <option value="meshy-four">R06 · 人物四视图 (1:1)</option>
+                    <option value="monster-hero-keyart">M01 · 电影级怪物主立绘 (16:9)</option>
+                    <option value="monster-three">M02 · 怪物全身三视图 (16:9)</option>
+                    <option value="monster-four">M03 · 怪物建模四视图 (1:1)</option>
+                    <option value="monster-head-three">M04 · 双头雕特写＋三视图 (16:9)</option>
+                    <option value="monster-breakdown">M05 · 怪物详细设定板 (16:9)</option>
+                    <option value="scene-hero-wide">S01 · 电影级全景空镜 (16:9)</option>
+                    <option value="scene-four-angles">S02 · 四机位空间设定板 (16:9)</option>
+                    <option value="scene-lighting-moods">S03 · 昼夜四态氛围板 (16:9)</option>
+                    <option value="scene-breakdown">S04 · 场景详细概念设定板 (16:9)</option>
+                    <option value="prop-hero-closeup">P01 · 孤品主视觉特写 (16:9)</option>
+                    <option value="prop-three">P02 · 道具标准三视图 (16:9)</option>
+                    <option value="prop-dual-state">P03 · 双态对比＋多角度 (16:9)</option>
+                    <option value="prop-breakdown">P04 · 道具详细资产设定板 (16:9)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldBackdrop"></span>
+                  <select id="recipe-edit-backdrop" class="select">
+                    <option value="">版面默认</option>
+                    <option value="dark-ink">暗墨典藏（墨华风）</option>
+                    <option value="parchment-ink">宣纸古卷</option>
+                    <option value="light-studio">浅灰影棚</option>
+                    <option value="neon-noir">暗夜映画</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            <section class="recipe-edit-section">
+              <div class="recipe-edit-section-title" data-i18n="admin.recipeSecCraft"></div>
+              <label class="field">
+                <span data-i18n="admin.recipeFieldContrast"></span>
+                <input id="recipe-edit-contrast" type="text" class="input" maxlength="180" autocomplete="off" />
+              </label>
+              <label class="field">
+                <span data-i18n="admin.recipeFieldCustomFlavors"></span>
+                <textarea id="recipe-edit-custom-flavors" class="textarea" rows="3"></textarea>
+              </label>
+              <div class="recipe-swatch-field-wrap">
+                <label class="field">
+                  <span data-i18n="admin.recipeFieldSwatches"></span>
+                  <input id="recipe-edit-swatches" type="text" class="input mono" placeholder="#D9E4E3, #56656A, #171A1D, #D4AF37, #9CC5C0" autocomplete="off" />
+                </label>
+                <div id="recipe-edit-swatches-preview" class="recipe-swatches-bar recipe-edit-swatches-preview" aria-live="polite"></div>
+              </div>
+              <label class="field">
+                <span data-i18n="admin.recipeFieldPalettePrompt"></span>
+                <textarea id="recipe-edit-palette-prompt" class="textarea" rows="2"></textarea>
+              </label>
+              <label class="field">
+                <span data-i18n="admin.recipeFieldBackdropPrompt"></span>
+                <textarea id="recipe-edit-backdrop-prompt" class="textarea" rows="2"></textarea>
+              </label>
+            </section>
+
+            <section id="recipe-edit-status-box" class="recipe-edit-status-box">
+              <div class="recipe-edit-status-info">
+                <img id="recipe-edit-preview-thumb" class="recipe-edit-preview-thumb" alt="" hidden />
+                <div class="recipe-edit-status-copy">
+                  <span id="recipe-edit-gate-badge" class="badge"></span>
+                  <p id="recipe-edit-gate-desc" class="recipe-edit-gate-desc"></p>
+                </div>
+              </div>
+              <div class="recipe-edit-status-control">
+                <label class="field">
+                  <span id="recipe-edit-status-label" data-i18n="admin.recipeFieldStatus"></span>
+                  <select id="recipe-edit-status" class="select">
+                    <option id="recipe-edit-status-pending-opt" value="pending">待审核</option>
+                    <option id="recipe-edit-status-published-opt" value="published">已上架</option>
+                    <option id="recipe-edit-status-archived-opt" value="archived">已下架</option>
+                    <option id="recipe-edit-status-rejected-opt" value="rejected">已驳回</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+          </form>
+        </div>
+        <div class="modal-foot recipe-edit-modal-foot">
+          <span id="recipe-edit-foot-hint" class="muted recipe-edit-foot-hint"></span>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-recipe-edit" data-i18n="common.cancel"></button>
+            <button id="btn-recipe-edit-submit" type="submit" form="form-recipe-edit" class="btn btn-primary btn-sm" data-i18n="common.save"></button>
+            <button id="btn-recipe-edit-save-go" type="button" class="btn btn-primary btn-sm" hidden></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- MASTER RECIPE FULL-RES SAMPLE PREVIEW LIGHTBOX -->
+    <dialog id="modal-recipe-preview" class="modal">
+      <div class="modal-card modal-fixed modal-wide">
+        <div class="modal-head">
+          <div class="cand-modal-title-group">
+            <h3 id="recipe-preview-modal-title"></h3>
+            <span id="recipe-preview-modal-meta" class="badge"></span>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-recipe-preview" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body recipe-lightbox-body">
+          <div class="recipe-lightbox-stage">
+            <img id="recipe-preview-modal-img" class="detail-main-img" alt="" />
+          </div>
+          <div id="recipe-preview-modal-thumbs" class="detail-thumbs" hidden></div>
+          <div class="recipe-lightbox-info">
+            <p id="recipe-preview-modal-formula" class="recipe-card-formula"></p>
+            <div id="recipe-preview-modal-swatches" class="recipe-swatches-bar"></div>
+          </div>
+        </div>
+        <div class="modal-foot detail-modal-foot recipe-preview-modal-foot">
+          <div class="row-actions">
+            <button id="btn-recipe-preview-set-cover" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.recipesSetCoverBtn"></button>
+            <button id="btn-recipe-preview-remove-img" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.recipesRemoveImgBtn"></button>
+          </div>
+          <div class="row-actions recipe-preview-modal-actions">
+            <div id="recipe-preview-modal-opts" class="recipe-preview-modal-opts" hidden>
+              <select id="recipe-preview-modal-gender" class="select select-sm" aria-label="样图试跑性别">
+                <option value="" data-i18n="admin.recipesPreviewGenderAuto"></option>
+                <option value="女" data-i18n="admin.recipesPreviewGenderFemale"></option>
+                <option value="男" data-i18n="admin.recipesPreviewGenderMale"></option>
+                <option value="both" data-i18n="admin.recipesPreviewGenderBoth"></option>
+              </select>
+              <select id="recipe-preview-modal-age" class="select select-sm" aria-label="样图试跑年龄段">
+                <option value="" data-i18n="admin.recipesPreviewAgeAuto"></option>
+                <option value="儿童">儿童</option>
+                <option value="少年">少年</option>
+                <option value="青年">青年</option>
+                <option value="中年">中年</option>
+                <option value="老年">老年</option>
+              </select>
+              <input
+                id="recipe-preview-modal-subject"
+                type="text"
+                class="input input-sm recipe-preview-modal-subject-input"
+                maxlength="80"
+                autocomplete="off"
+                data-i18n-placeholder="admin.recipesPreviewSubjectShortPlaceholder"
+              />
+            </div>
+            <button id="btn-recipe-preview-try" type="button" class="btn btn-secondary btn-sm" data-i18n="admin.recipesTrialBtn"></button>
+            <button id="btn-recipe-preview-gen-more" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="admin.recipesGenMoreBtn"></button>
+            <button id="btn-recipe-preview-approve" type="button" class="btn btn-primary btn-sm" hidden data-i18n="admin.recipesApproveBtn"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- FLOATING MULTI-SELECT EXPORT BAR (Catalog & Tasks) -->
+    <div id="export-selection-bar" class="export-selection-bar" hidden>
+      <div class="export-bar-left">
+        <span id="export-selected-count" class="badge export-count-badge"></span>
+        <button id="btn-export-select-all" type="button" class="btn btn-ghost btn-xs" data-i18n="export.selectAll"></button>
+        <button id="btn-export-clear" type="button" class="btn btn-ghost btn-xs" data-i18n="export.clear"></button>
+      </div>
+      <div class="export-bar-right">
+        <input id="export-bundle-name" type="text" class="input export-name-input" maxlength="60" autocomplete="off" />
+        <button id="btn-export-zip" type="button" class="btn btn-primary btn-sm" disabled></button>
+        <button id="btn-export-exit" type="button" class="btn btn-ghost btn-sm" data-i18n="export.exit"></button>
+      </div>
+    </div>
+
+    <!-- CANDIDATE REFINEMENT MODAL (Pinned Header + Scrollable Body + Pinned Footer) -->
+    <dialog id="modal-candidate" class="modal">
+      <div class="modal-card modal-fixed modal-wide cand-modal-card">
+        <div class="modal-head modal-detail-head">
+          <div class="modal-head-stack">
+            <div class="cand-modal-title-group">
+              <div class="modal-title-edit-group">
+                <h3 id="cand-modal-title" tabindex="-1" autofocus></h3>
+                <button id="btn-cand-rename" type="button" class="btn-rename-inline" aria-label="Rename" title="改名">✎</button>
+                <div id="cand-rename-box" class="modal-rename-box" hidden>
+                  <input id="cand-rename-input" type="text" class="input modal-rename-input" maxlength="120" autocomplete="off" />
+                  <button id="btn-cand-rename-save" type="button" class="btn btn-primary btn-xs" data-i18n="common.save"></button>
+                  <button id="btn-cand-rename-cancel" type="button" class="btn btn-ghost btn-xs" data-i18n="common.cancel"></button>
+                </div>
+              </div>
+            </div>
+            <div id="cand-modal-badges" class="cand-badges detail-badges"></div>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-candidate" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body">
+          <section class="cand-slots-section" id="cand-slots-section">
+            <div class="cand-section-head">
+              <span class="detail-section-label" data-i18n="studio.modalSlotsTitle"></span>
+            </div>
+            <div id="cand-modal-slots" class="cand-slots-list"></div>
+            <p id="cand-modal-no-slots" class="muted" hidden data-i18n="studio.modalNoSlots"></p>
+          </section>
+
+          <section class="cand-prompt-section">
+            <div class="cand-section-head">
+              <div class="detail-box-title-group">
+                <span class="detail-section-label" data-i18n="studio.modalPromptTitle"></span>
+                <span id="cand-modal-charcount" class="detail-char-count"></span>
+              </div>
+              <div class="row-actions cand-prompt-actions">
+                <select
+                  id="cand-modal-layout-select"
+                  class="select select-xs detail-layout-select"
+                  data-popover-align="end"
+                  aria-label="Switch multiview layout"
+                  hidden
+                ></select>
+                <select
+                  id="cand-modal-emotion-select"
+                  class="select select-xs detail-emotion-select"
+                  data-popover-align="end"
+                  aria-label="Switch character emotion"
+                  hidden
+                ></select>
+                <button id="btn-cand-undo-polish" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="studio.undoPolish"></button>
+                <button id="btn-rebuild-prompt" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.rebuildPrompt"></button>
+                <button id="btn-copy-prompt" type="button" class="btn btn-ghost btn-sm" data-i18n="common.copy"></button>
+              </div>
+            </div>
+            <p id="cand-modal-length-warn" class="prompt-length-warn" hidden></p>
+            <p id="cand-modal-style-warn" class="prompt-length-warn prompt-style-warn" hidden></p>
+            <div class="cand-style-switch-bar">
+              <span class="cand-style-switch-label" data-i18n="studio.quickStyleLabel"></span>
+              <div id="cand-modal-style-pills" class="choice-options" role="radiogroup"></div>
+            </div>
+            <textarea id="final-prompt" class="textarea prompt-editor" rows="7"></textarea>
+            <div class="cand-polish-box">
+              <label class="detail-section-label" for="cand-polish-goal" data-i18n="studio.polishBarLabel"></label>
+              <div class="goal-bar">
+                <input id="cand-polish-goal" type="text" class="input" autocomplete="off" />
+                <button id="btn-agent-polish" type="button" class="btn btn-secondary btn-generate-cta"></button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="modal-foot cand-modal-foot">
+          <label class="checkbox-row">
+            <input id="cand-modal-select-cb" type="checkbox" />
+            <span data-i18n="studio.modalSelectBatch"></span>
+          </label>
+          <div class="row-actions">
+            <button id="btn-cand-sync-all" type="button" class="btn btn-ghost btn-sm" data-i18n="studio.syncAllToStep2"></button>
+            <button id="btn-cand-sync-locked" type="button" class="btn btn-secondary btn-sm"></button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-candidate-done" data-i18n="studio.modalDone"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- COLLECTION PLANNER MODAL (Built-in LLM Series / Pack Planner) -->
+    <dialog id="modal-collection-planner" class="modal">
+      <div class="modal-card modal-fixed modal-wide planner-modal-card">
+        <div class="modal-head modal-detail-head">
+          <div class="modal-head-stack">
+            <div class="planner-modal-title-row">
+              <h3 data-i18n="studio.plannerTitle"></h3>
+              <span id="planner-context-badge" class="badge"></span>
+            </div>
+            <p class="muted planner-modal-sub" data-i18n="studio.plannerDesc"></p>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-collection-planner" aria-label="Close">×</button>
+        </div>
+
+        <div id="planner-modal-body" class="modal-body planner-modal-body">
+          <section class="planner-config-bar">
+            <div class="planner-config-grid">
+              <label class="planner-field planner-field-topic">
+                <span data-i18n="studio.plannerTopicLabel"></span>
+                <input id="planner-topic" type="text" class="input" maxlength="160" autocomplete="off" />
+              </label>
+              <label class="planner-field">
+                <span data-i18n="studio.plannerCountLabel"></span>
+                <select id="planner-count" class="select">
+                  <option value="8" data-i18n="studio.plannerCount8"></option>
+                  <option value="12" selected data-i18n="studio.plannerCount12"></option>
+                  <option value="16" data-i18n="studio.plannerCount16"></option>
+                  <option value="20" data-i18n="studio.plannerCount20"></option>
+                </select>
+              </label>
+              <label id="planner-ratio-wrap" class="planner-field">
+                <span data-i18n="studio.plannerRatioLabel"></span>
+                <select id="planner-ratio" class="select">
+                  <option value="female_3_1" selected data-i18n="studio.plannerRatio31"></option>
+                  <option value="all_female" data-i18n="studio.plannerRatioAllFemale"></option>
+                  <option value="balanced" data-i18n="studio.plannerRatioBalanced"></option>
+                  <option value="all_male" data-i18n="studio.plannerRatioAllMale"></option>
+                </select>
+              </label>
+            </div>
+            <div class="planner-config-foot">
+              <label class="checkbox-row planner-avoid-check">
+                <input id="planner-avoid-existing" type="checkbox" checked />
+                <span id="planner-avoid-existing-label"></span>
+              </label>
+              <div class="row-actions">
+                <button id="btn-planner-generate" type="button" class="btn btn-primary btn-sm"></button>
+              </div>
+            </div>
+          </section>
+
+          <div id="planner-summary-bar" class="planner-summary-bar" hidden>
+            <div class="planner-summary-left">
+              <strong id="planner-collection-title"></strong>
+              <span id="planner-rows-meta" class="muted"></span>
+            </div>
+            <button id="btn-planner-add-row" type="button" class="btn btn-ghost btn-xs" data-i18n="studio.plannerAddRow"></button>
+          </div>
+
+          <div id="planner-empty" class="empty-state planner-empty" data-i18n="studio.plannerEmpty"></div>
+          <div id="planner-rows" class="planner-rows" role="list"></div>
+        </div>
+
+        <div class="modal-foot planner-modal-foot">
+          <span id="planner-expand-progress" class="muted planner-progress-text"></span>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-collection-planner" data-i18n="common.close"></button>
+            <button id="btn-planner-expand" type="button" class="btn btn-primary btn-sm" disabled></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- LAYOUT PREVIEW ZOOM MODAL -->
+    <dialog id="modal-layout-zoom" class="modal">
+      <div class="modal-card modal-fixed modal-wide layout-zoom-card">
+        <div class="modal-head">
+          <div class="cand-modal-title-group">
+            <h3 id="layout-zoom-title"></h3>
+            <div class="layout-zoom-pager">
+              <button id="btn-layout-zoom-prev" type="button" class="btn btn-ghost btn-xs" aria-label="Previous">←</button>
+              <span id="layout-zoom-index" class="layout-zoom-index"></span>
+              <button id="btn-layout-zoom-next" type="button" class="btn btn-ghost btn-xs" aria-label="Next">→</button>
+            </div>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-layout-zoom" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="layout-zoom-stage">
+            <img id="layout-zoom-img" class="layout-zoom-img" alt="" />
+          </div>
+          <div id="layout-zoom-views" class="detail-badges"></div>
+          <p id="layout-zoom-detail" class="muted"></p>
+          <div class="detail-box">
+            <div class="detail-box-head">
+              <span class="detail-section-label" data-i18n="studio.zoomPromptTitle"></span>
+              <button id="btn-layout-zoom-copy" type="button" class="btn btn-ghost btn-xs" data-i18n="common.copy"></button>
+            </div>
+            <pre id="layout-zoom-prompt" class="prompt-pre layout-zoom-pre"></pre>
+          </div>
+        </div>
+        <div class="modal-foot detail-modal-foot">
+          <span class="muted" data-i18n="studio.zoomFootHint"></span>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-layout-zoom" data-i18n="common.cancel"></button>
+            <button id="btn-layout-zoom-select" type="button" class="btn btn-primary btn-sm" data-i18n="studio.zoomSelectBtn"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- TASK DETAIL / IMAGE LIGHTBOX MODAL -->
+    <dialog id="modal-task" class="modal">
+      <div class="modal-card modal-fixed modal-detail-shell">
+        <div class="modal-head modal-detail-head">
+          <div class="modal-head-stack">
+            <div class="cand-modal-title-group">
+              <div class="modal-title-edit-group">
+                <h3 id="task-modal-title" tabindex="-1" autofocus></h3>
+                <button id="btn-task-rename" type="button" class="btn-rename-inline" hidden aria-label="Rename" title="改名">✎</button>
+                <div id="task-rename-box" class="modal-rename-box" hidden>
+                  <input id="task-rename-input" type="text" class="input modal-rename-input" maxlength="160" autocomplete="off" />
+                  <button id="btn-task-rename-save" type="button" class="btn btn-primary btn-xs" data-i18n="common.save"></button>
+                  <button id="btn-task-rename-cancel" type="button" class="btn btn-ghost btn-xs" data-i18n="common.cancel"></button>
+                </div>
+              </div>
+              <span id="task-modal-status" class="badge"></span>
+              <span id="task-modal-catalog-status" class="badge" hidden></span>
+            </div>
+            <div id="task-modal-badges" class="detail-badges"></div>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-task" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div id="task-modal-layout" class="detail-layout">
+            <div id="task-modal-stage-col" class="detail-stage-col">
+              <div class="detail-stage-sticky">
+                <div class="detail-stage">
+                  <img id="task-modal-img" class="detail-main-img" alt="" hidden />
+                  <div id="task-modal-stage-placeholder" class="detail-no-img" hidden></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="detail-info-col">
+              <div id="task-modal-error" class="task-error-banner" hidden></div>
+
+              <div id="task-modal-output-wrap" class="detail-box detail-prompt-card" hidden>
+                <div class="detail-box-head detail-prompt-head">
+                  <div class="detail-box-title-group">
+                    <span class="detail-section-label" data-i18n="tasks.aiOutputTitle"></span>
+                    <span id="task-modal-output-charcount" class="detail-char-count"></span>
+                  </div>
+                  <div class="detail-box-actions">
+                    <button id="btn-task-copy-output" type="button" class="btn btn-ghost btn-xs" data-i18n="common.copy"></button>
+                  </div>
+                </div>
+                <pre id="task-modal-output-text" class="prompt-pre"></pre>
+              </div>
+
+              <div id="task-modal-prompt-wrap" class="detail-box detail-prompt-card" hidden>
+                <div class="detail-box-head detail-prompt-head">
+                  <div class="detail-box-title-group">
+                    <span id="task-modal-prompt-label" class="detail-section-label" data-i18n="detail.promptTitle"></span>
+                    <span id="task-modal-prompt-charcount" class="detail-char-count"></span>
+                  </div>
+                  <div class="detail-box-actions">
+                    <select
+                      id="task-modal-layout-select"
+                      class="select select-xs detail-layout-select"
+                      data-popover-align="end"
+                      aria-label="Switch multiview layout"
+                      hidden
+                    ></select>
+                    <select
+                      id="task-modal-emotion-select"
+                      class="select select-xs detail-emotion-select"
+                      data-popover-align="end"
+                      aria-label="Switch character emotion"
+                      hidden
+                    ></select>
+                    <button id="btn-task-copy-prompt" type="button" class="btn btn-ghost btn-xs" data-i18n="common.copy"></button>
+                  </div>
+                </div>
+                <pre id="task-modal-prompt-text" class="prompt-pre"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-foot detail-modal-foot">
+          <div class="row-actions">
+            <button id="btn-task-modal-cancel" type="button" class="btn btn-danger btn-sm" hidden data-i18n="tasks.cancel"></button>
+            <button id="btn-task-modal-delete" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="tasks.delete"></button>
+          </div>
+          <div class="row-actions">
+            <button id="btn-task-learn" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.learnExtractBtn"></button>
+            <button id="btn-task-distill-recipe" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.distillRecipeFromItemBtn"></button>
+            <button id="btn-task-publish-catalog" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="tasks.publishToCatalog"></button>
+            <button id="btn-task-modal-retry" type="button" class="btn btn-primary btn-sm" hidden data-i18n="tasks.retry"></button>
+            <button id="btn-task-download" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="tasks.download"></button>
+            <button id="btn-task-send-studio" type="button" class="btn btn-primary btn-sm" hidden data-i18n="catalog.sendToStudio"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- TERMS & SAFETY RULES VIEWER MODAL -->
+    <dialog id="modal-rules" class="modal">
+      <div class="modal-card modal-fixed modal-wide rules-modal-card">
+        <div class="modal-head">
+          <div class="cand-modal-title-group">
+            <h3 id="rules-modal-title"></h3>
+            <span id="rules-modal-version" class="badge"></span>
+          </div>
+          <button type="button" class="btn-icon" data-close-modal="modal-rules" aria-label="Close">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div id="rules-modal-sections" class="rules-sections-list"></div>
+        </div>
+
+        <div class="modal-foot detail-modal-foot">
+          <button type="button" class="text-link-btn" data-info-doc="free-terms" data-i18n="auth.viewFullLegal"></button>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-rules" data-i18n="common.cancel"></button>
+            <button id="btn-rules-agree" type="button" class="btn btn-primary btn-sm" data-i18n="auth.rulesAgreeBtn"></button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- SUPPORT / FREE DECLARATION / LEGAL INFO MODAL -->
+    <dialog id="modal-info" class="modal">
+      <div class="modal-card modal-fixed modal-wide">
+        <div class="modal-head">
+          <h3 id="info-modal-title"></h3>
+          <button type="button" class="btn-icon" data-close-modal="modal-info" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body">
+          <div id="info-modal-body" class="rules-sections-list"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-primary btn-sm" data-close-modal="modal-info" data-i18n="common.close"></button>
+        </div>
+      </div>
+    </dialog>
+
+
+    <!-- FULLSCREEN IN-PAGE IMAGE VIEWER (View-Only with Minimap) -->
+    <dialog id="modal-image-viewer" class="img-viewer-dialog"></dialog>
+
+    <!-- DESKTOP EDITION LOGIN GATE (only shown in APP_MODE=desktop when unauthenticated) -->
+    <div id="desktop-auth-gate" class="desktop-auth-gate" hidden role="dialog" aria-modal="true" aria-labelledby="desktop-auth-title">
+      <div class="desktop-auth-card">
+        <div class="desktop-auth-top">
+          <button id="btn-desktop-otp-back" type="button" class="auth-top-icon-btn" aria-label="返回" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M19 12H5" />
+              <polyline points="12 19 5 12 12 5" />
+            </svg>
+          </button>
+          <span id="desktop-auth-spacer" class="auth-top-spacer" aria-hidden="true"></span>
+
+          <div class="auth-brand-center">
+            <span class="site-brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="auth-brand-text" data-i18n="desktop.gateBrand">镜集桌面版</span>
+          </div>
+
+          <div class="desktop-auth-top-actions">
+            <button id="btn-desktop-gate-theme" type="button" class="desktop-mini-btn" title="切换主题" aria-label="切换主题">◐</button>
+            <button id="btn-desktop-gate-lang" type="button" class="desktop-mini-btn" title="切换语言" aria-label="切换语言">中/EN</button>
+          </div>
+        </div>
+
+        <div id="desktop-auth-reason" class="desktop-auth-reason" hidden></div>
+
+        <!-- STEP 1: Official Email Input -->
+        <div id="desktop-auth-step-entry" class="auth-step-pane">
+          <div class="auth-step-hero">
+            <h3 id="desktop-auth-title" data-i18n="desktop.gateTitle">使用官网邮箱登录</h3>
+            <p class="auth-quick-subtitle" data-i18n="desktop.gateSubtitle">
+              登录您的官网邮箱即可解锁本地私有设定库与 AI 生图工作台；全部本地素材与 API Key 均 100% 保存在您的电脑中。
+            </p>
+          </div>
+
+          <form id="form-desktop-email-otp" class="stack-form" novalidate>
+            <input
+              id="desktop-otp-email"
+              type="email"
+              class="input auth-email-input"
+              required
+              autocomplete="email"
+              aria-label="Email"
+              placeholder="name@example.com"
+            />
+            <button id="btn-desktop-send-otp" type="submit" class="btn-auth-cta" disabled data-i18n="auth.continueEmailBtn">
+              获取邮箱验证码
+            </button>
+          </form>
+
+          <div class="desktop-gate-official-row">
+            <a
+              id="desktop-gate-official-link"
+              class="text-link-btn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden
+              data-i18n="desktop.openOfficialLink"
+            >前往官网查看官方设定库 ↗</a>
+          </div>
+
+          <p class="auth-legal-note auth-legal-center">
+            <span data-i18n="auth.loginLegalPrefix"></span>
+            <button id="btn-desktop-view-rules" type="button" class="text-link-btn" data-i18n="auth.rulesLink"></button>
+            <span data-i18n="auth.acceptRulesAnd"></span>
+            <button type="button" class="text-link-btn" data-info-doc="privacy" data-i18n="auth.privacyLink"></button>
+          </p>
+        </div>
+
+        <!-- STEP 2: 6-Box OTP -->
+        <form id="form-desktop-otp-verify" class="auth-step-pane auth-otp-pane" hidden novalidate>
+          <div class="auth-step-hero">
+            <h3 data-i18n="auth.checkEmailTitle">查收 6 位验证码</h3>
+            <p id="desktop-otp-sent-hint" class="auth-quick-subtitle"></p>
+          </div>
+
+          <div id="desktop-otp-digit-grid" class="otp-digit-grid" role="group" aria-label="6-digit verification code">
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="0" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1" />
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="1" inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="2" inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="3" inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="4" inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+            <input type="text" class="otp-digit-box desktop-otp-digit" data-otp-idx="5" inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+          </div>
+
+          <button id="btn-desktop-verify-otp" type="submit" class="btn-auth-cta" disabled data-i18n="auth.continueVerifyBtn">
+            验证并进入工作台
+          </button>
+
+          <div class="auth-resend-wrap">
+            <button id="btn-desktop-resend-otp" type="button" class="auth-resend-link" data-i18n="auth.resendOtpBtn"></button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
