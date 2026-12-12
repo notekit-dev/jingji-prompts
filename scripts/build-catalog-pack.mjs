@@ -135,6 +135,21 @@ async function buildPack(stage, srcDbPath, srcMediaDir) {
     `);
     db.prepare("INSERT INTO app_settings(key, value_json, updated_at) VALUES ('seed_v1_done', 'true', ?)").run(Date.now());
 
+    // Exclude reviewed entries from the distribution copy before collecting its media.
+    const exclusionsFile = path.join(SRC_DATA_DIR, "catalog-pack-exclusions.json");
+    if (fs.existsSync(exclusionsFile)) {
+      const ids = JSON.parse(fs.readFileSync(exclusionsFile, "utf8").replace(/^\uFEFF/, ""));
+      if (!Array.isArray(ids) || !ids.every(id => typeof id === "string" && id.trim().length > 0)) {
+        throw new Error("catalog-pack-exclusions.json 应为设定条目 ID 的 JSON 数组。");
+      }
+      const remove = db.prepare("DELETE FROM entries WHERE id = ?");
+      const detach = db.prepare("UPDATE custom_parts SET source_ref = '' WHERE source_type = 'catalog_entry' AND source_ref = ?");
+      for (const id of ids) {
+        remove.run(id);
+        detach.run(id);
+      }
+    }
+
     // Collect referenced media IDs & scan hygiene
     const refIds = new Set();
     const entryRows = db.prepare("SELECT id, title, summary, prompt, notes, images_json, meta_json FROM entries").all();
