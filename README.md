@@ -13,7 +13,7 @@
 ![Database](https://img.shields.io/badge/Storage-node%3Asqlite%20(Built--in)-111111?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-111111?style=flat-square)
 
-[下载 Windows x64](https://github.com/notekit-dev/jingji-prompts/releases/latest/download/jingji-windows-x64.zip) · [观看操作演示](#工作台操作演示) · [漫剧角色设定图解](#漫剧角色设定) · [使用教程](docs/01-先看使用教程.md) · [从源码启动](#启动本地工作台) · [镜集官网](https://jingji.creatplane.cn)
+[下载 Windows 完整版（1,829 条设定）](https://github.com/notekit-dev/jingji-prompts/releases/download/V2.0.1/jingji-full-windows-x64.zip) · [已有镜集？下载独立素材包](https://github.com/notekit-dev/jingji-prompts/releases/download/V2.0.1/jingji-catalog-1829.zip) · [观看操作演示](#工作台操作演示) · [使用教程](docs/01-先看使用教程.md) · [镜集官网](https://jingji.creatplane.cn)
 
 </div>
 
@@ -21,7 +21,9 @@
 
 | 使用方式 | 第一步 |
 | --- | --- |
-| Windows 桌面版 | 下载上方 ZIP，完整解压，双击 **镜集.exe**。首次打开即可使用，也可以一直离线拼词。 |
+| Windows 第一次使用 | 下载上方完整版，完整解压到新文件夹，打开「镜集桌面版」，双击 **镜集.exe**。在「提示词库」里选一张卡即可开始。 |
+| 已经有自己的镜集词库 | 下载上方独立素材包，关闭镜集后合并导入，已有设定和收藏会保留。[导入步骤](#素材下载与导入) |
+| 想先试用 | [下载轻量版（6 张示例卡）](https://github.com/notekit-dev/jingji-prompts/releases/download/V2.0.1/jingji-windows-x64.zip)，解压后双击 **镜集.exe**。 |
 | 源码本地版 | 安装 Node.js 后运行 `npm start`。[从源码启动](#启动本地工作台) |
 | 镜集官网 | 浏览公开设定，邮箱登录后可查完整词库、收藏和手动拼词。[打开官网](https://jingji.creatplane.cn) |
 
@@ -189,7 +191,7 @@ npm run start:desktop -- --port=8788 --data-dir=./data-desktop
 
 桌面版首次启动即可使用。浏览、拼词、收藏和导出均可长期离线运行。
 
-下载 Releases 中的 **jingji-windows-x64.zip**，完整解压后双击 **镜集.exe**。普通用户无需安装 Node.js 和 Rust。
+完整版和轻量版都自带运行环境。完整解压到可写目录，在「镜集桌面版」里双击 **镜集.exe**，并将 `jingji-core.exe` 与它放在一起。
 
 自行打包需要 Windows x64、Node.js 24、Rust stable 的 MSVC x64 工具链、Visual Studio C++ 构建工具及 Windows SDK。运行桌面窗口需要 WebView2 Runtime。在项目根目录运行下列命令。
 
@@ -202,12 +204,12 @@ npm run build:desktop --
 
 ## 素材下载与导入
 
-当前公开发行版提供 Windows 程序和内置示例。1,829 条设定（角色 1,681、怪物 70、场景 47、道具 31）的独立素材包及预装完整版正在复核公开分发授权，暂未上架。
+V2.0.1 素材库共 **1,829 条设定**（角色 1,681、怪物 70、场景 47、道具 31），另有 168 套风格配方和 129 条配件。完整版已预装这些内容，只需下载一个 ZIP。
 
 | 手上的文件 | 用法 |
 | --- | --- |
-| GitHub Release 里的 `jingji-windows-x64.zip` | 完整解压，双击 `镜集.exe`。 |
-| 已取得独立素材包 | 关闭镜集，把解压出来的素材包文件夹放在桌面版文件夹旁边，双击「合并导入到镜集桌面版.bat」。重复导入会跳过已有设定。 |
+| [Windows 预装完整版](https://github.com/notekit-dev/jingji-prompts/releases/download/V2.0.1/jingji-full-windows-x64.zip) | 解压到新的可写文件夹，打开「镜集桌面版」，双击 `镜集.exe`。 |
+| [独立素材包](https://github.com/notekit-dev/jingji-prompts/releases/download/V2.0.1/jingji-catalog-1829.zip) | 关闭镜集，完整解压。将含 BAT 的「镜集官方设定库数据包」与含 EXE 的「镜集桌面版」放在同一级，双击素材包里的 **合并导入到镜集桌面版.bat**。看到「导入完成」后重新打开镜集。重复导入会跳过已有条目。 |
 | 源码工作台和独立素材包 | 关闭工作台，在源码根目录运行 `npm run import:catalog -- "解压出来的素材包文件夹路径"`。 |
 
 发布者在 Windows 上可使用已整理的本地库生成独立素材 ZIP 和预装桌面 ZIP。先运行上面的桌面构建命令，再执行下列命令。转换图片时需要 FFmpeg。如需在分发包中排除个别卡片，可在源数据目录放置 `catalog-pack-exclusions.json`，填入要排除的设定条目 ID 数组。
