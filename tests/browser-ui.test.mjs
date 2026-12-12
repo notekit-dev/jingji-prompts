@@ -5100,10 +5100,10 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
       const faqCount = document.querySelectorAll('#panel-intro .intro-faq-list details').length;
       const introContactCtaCount = document.querySelectorAll('#panel-intro [data-open-contact], #panel-intro .intro-cta-card').length;
 
-      document.querySelector('#intro-chapter-list [data-intro-seek="25.6"]').click();
+      document.querySelector('#intro-chapter-list [data-intro-seek="24.6"]').click();
       await new Promise((r) => setTimeout(r, 120));
       const sameVideoRef = document.querySelector('#intro-demo-video') === videoRef;
-      const ch26Active = document.querySelector('#intro-chapter-list [data-intro-seek="25.6"]')?.getAttribute('aria-current') === 'true';
+      const ch25Active = document.querySelector('#intro-chapter-list [data-intro-seek="24.6"]')?.getAttribute('aria-current') === 'true';
       const ch0Active = document.querySelector('#intro-chapter-list [data-intro-seek="0"]')?.getAttribute('aria-current');
 
       const overflowDesktop = document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
@@ -5124,7 +5124,7 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
         faqCount,
         introContactCtaCount,
         sameVideoRef,
-        ch26Active,
+        ch25Active,
         ch0Active,
         overflowDesktop,
       };
@@ -5138,14 +5138,14 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
     assert.equal(desktopCheck.contactRemoved, true);
     assert.equal(desktopCheck.guestWatchDemoVisible, true);
     assert.equal(desktopCheck.introPanelVisible, true);
-    assert.equal(desktopCheck.videoSrc, "/assets/online/jingji-demo.mp4?v=2");
+    assert.equal(desktopCheck.videoSrc, "/assets/online/jingji-demo.mp4?v=3");
     assert.equal(desktopCheck.videoPoster, "/assets/online/jingji-demo-poster.webp?v=2");
     assert.equal(desktopCheck.chapterCount, 6);
     assert.equal(desktopCheck.featureCount, 5);
     assert.equal(desktopCheck.faqCount, 4);
     assert.equal(desktopCheck.introContactCtaCount, 0, "Product intro must not link to the removed contact modal");
     assert.equal(desktopCheck.sameVideoRef, true, "Chapter seek must preserve <video> DOM identity");
-    assert.equal(desktopCheck.ch26Active, true);
+    assert.equal(desktopCheck.ch25Active, true);
     assert.equal(desktopCheck.ch0Active, null);
     assert.equal(desktopCheck.overflowDesktop, false);
 

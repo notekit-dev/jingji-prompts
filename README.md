@@ -27,9 +27,9 @@
 
 ## 工作台操作演示
 
-https://github.com/user-attachments/assets/b4404ec9-f72c-4402-956d-770a3e4dc0cc
+https://github.com/user-attachments/assets/b3ea3013-172c-4f1d-96da-5f2ec2777cb3
 
-视频约 1 分 22 秒，演示如何选多视图版式、锁定发型与服装、复制提示词，以及从成图提取配件和风格配方。画面录自早期版本，当前界面的操作步骤见[使用教程](docs/01-先看使用教程.md)。[单独打开视频](https://jingji.creatplane.cn/assets/online/jingji-demo.mp4)。
+视频约 1 分 25 秒，演示如何选多视图版式、锁定发型与服装、复制提示词，以及从成图提取配件和风格配方。画面录自早期版本，当前界面的操作步骤见[使用教程](docs/01-先看使用教程.md)。[单独打开视频](https://jingji.creatplane.cn/assets/online/jingji-demo.mp4?v=3)。
 
 ---
 

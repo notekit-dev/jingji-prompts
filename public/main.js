@@ -9540,7 +9540,7 @@ function syncOnlineIntro() {
   const video = els.introDemoVideo;
   if (video && online && !introDemoMediaBound) {
     video.poster = "/assets/online/jingji-demo-poster.webp?v=2";
-    video.src = "/assets/online/jingji-demo.mp4?v=2";
+    video.src = "/assets/online/jingji-demo.mp4?v=3";
     introDemoMediaBound = true;
   }
 }
