@@ -50,8 +50,6 @@ function normalizeOrigin(raw) {
 
 export function loadConfig(overrides = {}) {
   const lockedMode = typeof __JINGJI_LOCKED_MODE__ !== "undefined" ? String(__JINGJI_LOCKED_MODE__ || "").trim().toLowerCase() : "";
-  const lockedAuthOrigin =
-    typeof __JINGJI_LOCKED_AUTH_ORIGIN__ !== "undefined" ? normalizeOrigin(__JINGJI_LOCKED_AUTH_ORIGIN__) : "";
   const lockedOfficialSiteUrl =
     typeof __JINGJI_OFFICIAL_SITE_URL__ !== "undefined" ? normalizeOrigin(__JINGJI_OFFICIAL_SITE_URL__) : "";
   const desktopBuild = typeof __JINGJI_DESKTOP_BUILD__ !== "undefined" ? Boolean(__JINGJI_DESKTOP_BUILD__) : false;
@@ -63,7 +61,7 @@ export function loadConfig(overrides = {}) {
   const modeRaw = lockedMode || String(overrides.mode ?? env.APP_MODE ?? "local").trim().toLowerCase();
   const mode = modeRaw === "online" ? "online" : modeRaw === "desktop" ? "desktop" : "local";
 
-  const host = mode === "desktop" && desktopBuild ? "127.0.0.1" : String(overrides.host ?? env.HOST ?? "127.0.0.1").trim() || "127.0.0.1";
+  const host = mode === "desktop" ? "127.0.0.1" : String(overrides.host ?? env.HOST ?? "127.0.0.1").trim() || "127.0.0.1";
   const portNum = Number(overrides.port ?? env.PORT ?? 8787);
   const port = Number.isInteger(portNum) && portNum >= 0 && portNum <= 65535 ? portNum : 8787;
 
@@ -92,35 +90,18 @@ export function loadConfig(overrides = {}) {
   const ttlDaysRaw = Number(overrides.sessionTtlDays ?? env.SESSION_TTL_DAYS ?? 30);
   const sessionTtlDays = Number.isFinite(ttlDaysRaw) && ttlDaysRaw >= 1 && ttlDaysRaw <= 365 ? ttlDaysRaw : 30;
 
-  const authServerUrl = lockedAuthOrigin || normalizeOrigin(overrides.authServerUrl ?? env.AUTH_SERVER_URL ?? "");
   const siteUrl = String(overrides.siteUrl ?? env.SITE_URL ?? "").trim();
   const officialSiteUrl =
     lockedOfficialSiteUrl ||
     normalizeOrigin(overrides.officialSiteUrl ?? env.OFFICIAL_SITE_URL ?? "") ||
-    authServerUrl ||
     normalizeOrigin(siteUrl);
-
-  const graceHoursRaw = desktopBuild ? 72 : Number(overrides.desktopGraceHours ?? env.DESKTOP_OFFLINE_GRACE_HOURS ?? 72);
-  const desktopGraceHours = Number.isFinite(graceHoursRaw) && graceHoursRaw >= 0 && graceHoursRaw <= 168 ? graceHoursRaw : 72;
-  const desktopGraceMs =
-    !desktopBuild && Number.isFinite(Number(overrides.desktopGraceMs))
-      ? Math.max(0, Number(overrides.desktopGraceMs))
-      : Math.round(desktopGraceHours * 60 * 60 * 1000);
-
-  const verifyIntervalRaw = desktopBuild ? 15 * 60 * 1000 : Number(overrides.desktopVerifyIntervalMs ?? 15 * 60 * 1000);
-  const desktopVerifyIntervalMs =
-    Number.isFinite(verifyIntervalRaw) && verifyIntervalRaw >= 5000 ? Math.round(verifyIntervalRaw) : 15 * 60 * 1000;
 
   return {
     rootDir,
     publicDir: overrides.publicDir ? path.resolve(overrides.publicDir) : path.join(rootDir, "public"),
     mode,
     desktopBuild,
-    authOriginLocked: Boolean(lockedAuthOrigin),
-    authServerUrl,
     officialSiteUrl,
-    desktopGraceMs,
-    desktopVerifyIntervalMs,
     host,
     port,
     dataDir,

@@ -10,7 +10,6 @@ function parseArgs(argv) {
   for (const arg of argv) {
     if (arg.startsWith("--port=")) out.port = Number(arg.slice(7));
     else if (arg.startsWith("--data-dir=")) out.dataDir = arg.slice(11);
-    else if (arg.startsWith("--auth-origin=")) out.authServerUrl = arg.slice(14);
     else if (arg === "--exit-on-stdin-close") out.exitOnStdinClose = true;
   }
   return out;
@@ -96,17 +95,14 @@ async function main() {
       process.stdout.write(`${JSON.stringify({ ok: true, data: result })}\n`);
     } else {
       process.stdout.write(
-        `\n✓ 官方设定库数据包合并完成！\n  目标目录：${result.targetDataDir}\n  新增设定：${result.entriesAdded} 条\n  新增配方：${result.recipesAdded} 套\n  新增配件：${result.partsAdded} 条\n  同步媒体：${result.mediaFilesCopied} 个文件（跳过已有 ${result.mediaFilesSkipped} 个）\n  * 您原有的私有设定、API Key 与登录授权均已 100% 保留。\n\n`
+        `\n✓ 官方设定库数据包合并完成！\n  目标目录：${result.targetDataDir}\n  新增设定：${result.entriesAdded} 条\n  新增配方：${result.recipesAdded} 套\n  新增配件：${result.partsAdded} 条\n  同步媒体：${result.mediaFilesCopied} 个文件（跳过已有 ${result.mediaFilesSkipped} 个）\n  * 原有私库与本机 AI 设置已保留。\n\n`
       );
     }
     process.exitCode = 0;
     return;
   }
 
-  const [{ createApp }, { createDesktopAuthService }] = await Promise.all([
-    import("./app.mjs"),
-    import("./desktop-auth.mjs"),
-  ]);
+  const { createApp } = await import("./app.mjs");
 
   const cli = parseArgs(process.argv.slice(2));
   const dataDir = cli.dataDir || resolveDefaultDesktopDataDir();
@@ -118,9 +114,7 @@ async function main() {
     host: "127.0.0.1",
     port: Number.isInteger(cli.port) && cli.port >= 0 ? cli.port : 0,
     dataDir,
-    authServerUrl: cli.authServerUrl,
     skipDotEnv: true,
-    desktopAuthFactory: createDesktopAuthService,
     embeddedAssetsBundle,
   });
 

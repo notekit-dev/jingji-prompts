@@ -28,17 +28,16 @@ function getArg(flag, fallback = "") {
   return fallback;
 }
 
-const authOriginRaw = getArg("--auth-origin", "https://jingji.creatplane.cn").trim().replace(/\/+$/, "");
-const officialSiteRaw = getArg("--official-site", authOriginRaw).trim().replace(/\/+$/, "");
+const officialSiteRaw = getArg("--official-site", getArg("--auth-origin", "https://jingji.creatplane.cn")).trim().replace(/\/+$/, "");
 const outExeArg = getArg("--out", "");
 const allowHttp = process.argv.includes("--allow-http-dev");
 
-if (!authOriginRaw) {
-  console.error("Missing --auth-origin (e.g. --auth-origin=https://jingji.creatplane.cn)");
+if (!officialSiteRaw) {
+  console.error("Missing --official-site (e.g. --official-site=https://jingji.creatplane.cn)");
   process.exit(1);
 }
-if (!allowHttp && !authOriginRaw.startsWith("https://")) {
-  console.error(`Release desktop build requires an HTTPS --auth-origin, got: ${authOriginRaw}`);
+if (!allowHttp && !officialSiteRaw.startsWith("https://")) {
+  console.error(`Release desktop build requires an HTTPS --official-site, got: ${officialSiteRaw}`);
   process.exit(1);
 }
 
@@ -225,7 +224,6 @@ async function buildBackendBundle(workDir) {
     plugins: [desktopServerPlugin, createInlineStudioJsonPlugin()],
     define: {
       __JINGJI_LOCKED_MODE__: JSON.stringify("desktop"),
-      __JINGJI_LOCKED_AUTH_ORIGIN__: JSON.stringify(authOriginRaw),
       __JINGJI_OFFICIAL_SITE_URL__: JSON.stringify(officialSiteRaw),
       __JINGJI_DESKTOP_BUILD__: JSON.stringify(!allowHttp),
     },
@@ -242,7 +240,6 @@ async function main() {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-desktop-core-"));
   try {
     console.log(`Building JingJi Desktop Core (Node ${process.version} SEA)...`);
-    console.log(`  Auth origin (locked): ${authOriginRaw}`);
     console.log(`  Official site URL   : ${officialSiteRaw}`);
 
     console.log("  [1/5] Bundling frontend & static assets...");

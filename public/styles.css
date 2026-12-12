@@ -7666,38 +7666,6 @@ dialog.img-viewer-dialog:focus-visible {
   font-size: 13.5px;
 }
 
-.trial-status-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 11px 16px;
-  margin-bottom: 14px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  border: 1px solid var(--soft-border);
-}
-
-.trial-status-banner.is-low {
-  border-color: var(--amber);
-  background: var(--amber-soft);
-}
-
-.trial-status-banner.is-expired {
-  border-color: var(--rose);
-  background: var(--rose-soft);
-}
-
-.trial-status-copy {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--ink);
-}
-
 .invite-type-select {
   min-width: 196px;
   max-width: 100%;
@@ -8703,97 +8671,6 @@ dialog.img-viewer-dialog::backdrop {
 .desktop-acc-link.is-danger:hover {
   color: #fca5a5;
   background: rgba(248, 113, 113, 0.14);
-}
-
-.desktop-auth-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 95;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(0, 0, 0, 0.045), transparent 52%),
-    radial-gradient(circle at 80% 80%, rgba(0, 0, 0, 0.03), transparent 50%),
-    var(--bg);
-  overflow-y: auto;
-}
-
-:root[data-theme="dark"] .desktop-auth-gate {
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.06), transparent 52%),
-    radial-gradient(circle at 80% 80%, rgba(255, 255, 255, 0.03), transparent 50%),
-    var(--bg);
-}
-
-.desktop-auth-gate[hidden] {
-  display: none !important;
-}
-
-.desktop-auth-card {
-  width: min(440px, 100%);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px 24px 24px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.desktop-auth-top {
-  display: grid;
-  grid-template-columns: 74px 1fr 74px;
-  align-items: center;
-  gap: 6px;
-}
-
-.desktop-auth-top-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-}
-
-.desktop-mini-btn {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: var(--surface-subtle);
-  color: var(--muted);
-  border-radius: 8px;
-  height: 28px;
-  padding: 0 7px;
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.desktop-mini-btn:hover {
-  color: var(--ink);
-  border-color: var(--accent);
-}
-
-.desktop-auth-reason {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(220, 38, 38, 0.1);
-  border: 1px solid rgba(220, 38, 38, 0.28);
-  color: #dc2626;
-  font-size: 12.5px;
-  line-height: 1.5;
-}
-
-:root[data-theme="dark"] .desktop-auth-reason {
-  color: #fca5a5;
-  background: rgba(239, 68, 68, 0.14);
-}
-
-.desktop-gate-official-row {
-  display: flex;
-  justify-content: center;
-  margin-top: 10px;
 }
 
 /* ---------- GUEST FREE SHOWCASE & ADMIN MANAGER ---------- */

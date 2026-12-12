@@ -237,13 +237,6 @@ const state = {
     icpRecord: "",
     officialSiteUrl: "",
   },
-  desktopAuth: null,
-  desktopOtpEmail: "",
-  desktopOtpStep: "email",
-  desktopOtpSending: false,
-  desktopOtpVerifying: false,
-  desktopOtpCooldownUntil: 0,
-  desktopOtpTimerId: null,
   user: null,
   csrf: "",
   rules: null,
@@ -586,19 +579,7 @@ async function api(path, options) {
       !String(path || "").startsWith("/api/v1/account/login") &&
       !String(path || "").startsWith("/api/v1/account/email-otp/")
     ) {
-      if (isDesktopMode()) {
-        state.desktopAuth = {
-          ...(state.desktopAuth || {}),
-          authenticated: false,
-          reason: err?.message || i18n.t("desktop.sessionExpired"),
-        };
-        resetUserSessionState({
-          nextUser: null,
-          nextCsrf: "",
-          closeAuthModal: true,
-          reloadData: false,
-        });
-      } else {
+      if (!isLocalMode()) {
         const authShowingProfile = els.modalAuth.open && !els.authProfileView.hidden;
         resetUserSessionState({
           nextUser: null,
@@ -636,28 +617,6 @@ const els = {
   desktopAccountCard: $("desktop-account-card"),
   desktopAccountEmail: $("desktop-account-email"),
   desktopAccountStatus: $("desktop-account-status"),
-  btnDesktopRecheck: $("btn-desktop-recheck"),
-  btnDesktopLogout: $("btn-desktop-logout"),
-  desktopAuthGate: $("desktop-auth-gate"),
-  desktopAuthReason: $("desktop-auth-reason"),
-  btnDesktopOtpBack: $("btn-desktop-otp-back"),
-  desktopAuthSpacer: $("desktop-auth-spacer"),
-  btnDesktopGateTheme: $("btn-desktop-gate-theme"),
-  btnDesktopGateLang: $("btn-desktop-gate-lang"),
-  desktopAuthStepEntry: $("desktop-auth-step-entry"),
-  desktopAuthStepOtp: $("form-desktop-otp-verify"),
-  formDesktopEmailOtp: $("form-desktop-email-otp"),
-  desktopOtpEmail: $("desktop-otp-email"),
-  btnDesktopSendOtp: $("btn-desktop-send-otp"),
-  desktopGateOfficialLink: $("desktop-gate-official-link"),
-  btnDesktopViewRules: $("btn-desktop-view-rules"),
-  desktopOtpSentHint: $("desktop-otp-sent-hint"),
-  desktopOtpDigitBoxes: Array.from(document.querySelectorAll(".desktop-otp-digit")),
-  btnDesktopVerifyOtp: $("btn-desktop-verify-otp"),
-  btnDesktopResendOtp: $("btn-desktop-resend-otp"),
-  trialStatusBanner: $("trial-status-banner"),
-  trialStatusTag: $("trial-status-tag"),
-  trialStatusText: $("trial-status-text"),
   onlineGuestBanner: $("online-guest-banner"),
   onlineGuestBannerTag: $("online-guest-banner-tag"),
   onlineGuestBannerText: $("online-guest-banner-text"),
@@ -1570,60 +1529,6 @@ function canGenerate() {
   return Boolean(state.capabilities?.canGenerate) || isAdmin();
 }
 
-function isTrialUser() {
-  return state.appMode === "online" && Boolean(state.capabilities?.isTrial || state.user?.role === "trial");
-}
-
-function getTrialQuota() {
-  if (!isTrialUser()) return null;
-  return state.user?.trialQuota || state.studioConfig?.trialQuota || null;
-}
-
-function applyTrialQuotaPatch(nextQuota) {
-  if (!nextQuota || typeof nextQuota !== "object") return;
-  if (state.user && state.user.role === "trial") {
-    state.user = { ...state.user, trialQuota: nextQuota };
-  }
-  if (state.studioConfig) {
-    state.studioConfig = { ...state.studioConfig, trialQuota: nextQuota };
-  }
-  syncTrialStatusBanner();
-  syncStudioResolutionSelect();
-  syncStudioQuoteAndAgentButtons();
-}
-
-function syncTrialStatusBanner() {
-  if (!els.trialStatusBanner) return;
-  const trial = isTrialUser();
-  els.trialStatusBanner.hidden = !trial;
-  if (!trial) return;
-  const q = getTrialQuota();
-  const now = Date.now();
-  const expiresAt = Number(q?.expiresAt || state.user?.expiresAt || 0);
-  const expired = Boolean(q?.expired || (expiresAt > 0 && expiresAt <= now));
-  const hoursLeft = expiresAt > now ? Math.max(1, Math.ceil((expiresAt - now) / (60 * 60 * 1000))) : 0;
-  const imgLim = Number(q?.imageLimit ?? 10);
-  const imgRem = Number(q?.imagesRemaining ?? Math.max(0, imgLim - Number(q?.imagesUsed ?? 0)));
-  const aiLim = Number(q?.aiLimit ?? 20);
-  const aiRem = Number(q?.aiRemaining ?? Math.max(0, aiLim - Number(q?.aiUsed ?? 0)));
-  els.trialStatusBanner.classList.toggle("is-expired", expired);
-  els.trialStatusBanner.classList.toggle("is-low", !expired && (imgRem <= 2 || hoursLeft <= 6));
-  if (els.trialStatusTag) {
-    els.trialStatusTag.textContent = i18n.t("trial.tag");
-  }
-  if (els.trialStatusText) {
-    els.trialStatusText.textContent = expired
-      ? i18n.t("trial.bannerExpired")
-      : i18n.t("trial.bannerText", {
-          hours: hoursLeft,
-          imgRem,
-          imgLim,
-          aiRem,
-          aiLim,
-        });
-  }
-}
-
 function closeLocalSidebarDrawer() {
   els.localSidebar?.classList.remove("is-open");
   if (els.localSidebarBackdrop) els.localSidebarBackdrop.hidden = true;
@@ -1720,85 +1625,25 @@ function toggleLocalAccountPopover() {
   if (els.desktopAccountCard) els.desktopAccountCard.setAttribute("aria-expanded", String(willOpen));
 }
 
-function syncDesktopAuthUi() {
+function syncLocalAccountUi() {
   const desktop = isDesktopMode();
-  document.documentElement.dataset.desktop = desktop ? "1" : "0";
-  const officialUrl = String(state.siteMeta?.officialSiteUrl || state.desktopAuth?.officialSiteUrl || "").trim();
-
+  const officialUrl = state.siteMeta?.officialSiteUrl || "";
   if (els.btnDesktopOfficialSite) {
     els.btnDesktopOfficialSite.hidden = !desktop || !officialUrl;
     if (officialUrl) els.btnDesktopOfficialSite.href = officialUrl;
   }
-  if (els.desktopGateOfficialLink) {
-    els.desktopGateOfficialLink.hidden = !officialUrl;
-    if (officialUrl) els.desktopGateOfficialLink.href = officialUrl;
+  if (els.localPopDesktopGroup) els.localPopDesktopGroup.hidden = !desktop;
+  const label = i18n.t("local.modeLabel");
+  const initial = i18n.getLocale().startsWith("zh") ? "镜" : "J";
+  if (els.localStatusPill) els.localStatusPill.textContent = i18n.t(desktop ? "desktop.statusPill" : "local.statusPill");
+  if (els.localAccountAvatar) els.localAccountAvatar.textContent = initial;
+  if (els.localPopAvatar) els.localPopAvatar.textContent = initial;
+  if (els.localPopName) els.localPopName.textContent = label;
+  if (els.desktopAccountEmail) {
+    els.desktopAccountEmail.textContent = label;
+    els.desktopAccountEmail.title = label;
   }
-  if (els.localStatusPill) {
-    els.localStatusPill.textContent = i18n.t(desktop ? "desktop.statusPill" : "local.statusPill");
-  }
-  if (els.localPopDesktopGroup) {
-    els.localPopDesktopGroup.hidden = !(desktop && Boolean(state.user));
-  }
-  if (els.desktopAccountCard) {
-    const showCard = !desktop || Boolean(state.user);
-    els.desktopAccountCard.hidden = !showCard;
-    if (!showCard) closeLocalAccountPopover();
-    if (desktop && state.user) {
-      const displayName = state.user.email || state.user.username || "";
-      const initials = getAvatarInitials(state.user.username || displayName || "U");
-      if (els.localAccountAvatar) els.localAccountAvatar.textContent = initials;
-      if (els.localPopAvatar) els.localPopAvatar.textContent = initials;
-      if (els.localPopName) els.localPopName.textContent = displayName;
-      if (els.desktopAccountEmail) {
-        els.desktopAccountEmail.textContent = displayName;
-        els.desktopAccountEmail.title = state.user.email || "";
-      }
-      if (els.desktopAccountStatus) {
-        const isOffline = Boolean(state.desktopAuth?.offline);
-        const hours = Math.max(1, Math.ceil(Number(state.desktopAuth?.graceRemainingMs || 0) / (60 * 60 * 1000)));
-        els.desktopAccountStatus.textContent = isOffline
-          ? i18n.t("desktop.statusOffline", { hours })
-          : i18n.t("desktop.statusOnline");
-        els.desktopAccountStatus.classList.toggle("is-offline", isOffline);
-        if (els.localAuthDot) els.localAuthDot.classList.toggle("is-offline", isOffline);
-      }
-    } else if (!desktop) {
-      const localLabel = i18n.t("local.modeLabel");
-      const localSub = i18n.t("local.modeSub");
-      const badgeChar = i18n.getLocale().startsWith("zh") ? "镜" : "J";
-      if (els.localAccountAvatar) els.localAccountAvatar.textContent = badgeChar;
-      if (els.localPopAvatar) els.localPopAvatar.textContent = badgeChar;
-      if (els.localPopName) els.localPopName.textContent = localLabel;
-      if (els.desktopAccountEmail) {
-        els.desktopAccountEmail.textContent = localLabel;
-        els.desktopAccountEmail.title = localLabel;
-      }
-      if (els.desktopAccountStatus) {
-        els.desktopAccountStatus.textContent = localSub;
-        els.desktopAccountStatus.classList.remove("is-offline");
-      }
-      if (els.localAuthDot) els.localAuthDot.classList.remove("is-offline");
-    }
-  }
-  if (els.desktopAuthGate) {
-    const showGate = desktop && !state.user;
-    const wasHidden = els.desktopAuthGate.hidden;
-    els.desktopAuthGate.hidden = !showGate;
-    if (els.desktopAuthReason) {
-      const reason = String(state.desktopAuth?.reason || "").trim();
-      els.desktopAuthReason.textContent = reason;
-      els.desktopAuthReason.hidden = !reason;
-    }
-    if (showGate && wasHidden) {
-      setDesktopOtpStep(state.desktopOtpEmail ? "code" : "email");
-      if (state.desktopOtpStep === "code") {
-        const firstEmpty = (els.desktopOtpDigitBoxes || []).find((b) => !b.value) || els.desktopOtpDigitBoxes?.[0];
-        firstEmpty?.focus();
-      } else {
-        els.desktopOtpEmail?.focus();
-      }
-    }
-  }
+  if (els.desktopAccountStatus) els.desktopAccountStatus.textContent = i18n.t("local.modeSub");
 }
 
 function syncOnlineGuestBanner() {
@@ -1823,10 +1668,9 @@ function applyShellMode() {
   const local = isLocalMode();
   document.documentElement.dataset.shell = local ? "local" : "online";
   syncOnlineGuestBanner();
-  syncTrialStatusBanner();
   syncStudioResolutionSelect();
   syncOnlineIntro();
-  syncDesktopAuthUi();
+  syncLocalAccountUi();
   const allowGen = canGenerate();
   const allowAdmin = isAdmin();
   if (els.navTabIntro) els.navTabIntro.hidden = local;
@@ -6406,17 +6250,11 @@ function syncStudioAspectSelect() {
 
 function syncStudioResolutionSelect() {
   if (!els.genResolution) return;
-  const trialLocked = isTrialUser();
-  if (trialLocked && state.studio.resolution !== "1K") {
-    state.studio.resolution = "1K";
-  }
-  const tiers = trialLocked
-    ? [{ val: "1K", key: "trial.resLocked1K" }]
-    : [
-        { val: "1K", key: "studio.resTier1K" },
-        { val: "2K", key: "studio.resTier2K" },
-        { val: "4K", key: "studio.resTier4K" },
-      ];
+  const tiers = [
+    { val: "1K", key: "studio.resTier1K" },
+    { val: "2K", key: "studio.resTier2K" },
+    { val: "4K", key: "studio.resTier4K" },
+  ];
   const applyTierOption = (opt, t) => {
     opt.value = t.val;
     opt.textContent = i18n.t(t.key);
@@ -6433,7 +6271,7 @@ function syncStudioResolutionSelect() {
       applyTierOption(opt, t);
     },
   });
-  els.genResolution.value = trialLocked ? "1K" : state.studio.resolution || "1K";
+  els.genResolution.value = state.studio.resolution || "1K";
 }
 
 const USD_TO_CNY_REF = 7.25;
@@ -6630,43 +6468,13 @@ function syncStudioQuoteAndAgentButtons() {
   }
 
   const q = getCurrentQuote();
-  const trial = isTrialUser();
-  const trialQuota = trial ? getTrialQuota() : null;
-  const trialImgLimit = Number(trialQuota?.imageLimit ?? 10);
-  const trialImgRem = Number(trialQuota?.imagesRemaining ?? Math.max(0, trialImgLimit - Number(trialQuota?.imagesUsed ?? 0)));
-  const trialAiLimit = Number(trialQuota?.aiLimit ?? 20);
-  const trialAiRem = Number(trialQuota?.aiRemaining ?? Math.max(0, trialAiLimit - Number(trialQuota?.aiUsed ?? 0)));
-  const trialImgBlocked = trial && (trialImgRem <= 0 || q.count > trialImgRem);
-  const trialAiBlocked = trial && trialAiRem <= 0;
-
   const activePreset = (state.studioConfig?.imagePresets || []).find((p) => p.key === state.studio.modelKey) || null;
   const activeRes = String(state.studio.resolution || "1K").toUpperCase();
   const unitUsd = resolvePresetUnitUsd(activePreset, activeRes);
   const totalUsd = unitUsd * q.count;
   const isZh = i18n.getLocale().startsWith("zh");
   if (els.genQuoteText) {
-    if (allowGen && trial) {
-      els.genQuoteText.hidden = false;
-      if (trialImgRem <= 0) {
-        els.genQuoteText.className = "quote-estimate is-low";
-        els.genQuoteText.textContent = i18n.t("trial.quoteExhausted", { limit: trialImgLimit });
-      } else if (q.count > trialImgRem) {
-        els.genQuoteText.className = "quote-estimate is-low";
-        els.genQuoteText.textContent = i18n.t("trial.quoteInsufficient", {
-          count: q.count,
-          remaining: trialImgRem,
-          limit: trialImgLimit,
-        });
-      } else {
-        els.genQuoteText.className = "quote-estimate";
-        els.genQuoteText.textContent = i18n.t("trial.quoteText", {
-          count: q.count,
-          remaining: trialImgRem,
-          limit: trialImgLimit,
-        });
-      }
-      els.genQuoteText.title = "";
-    } else if (allowGen && q.count > 0 && unitUsd > 0) {
+    if (allowGen && q.count > 0 && unitUsd > 0) {
       const cnyVal = (totalUsd * USD_TO_CNY_REF).toFixed(2);
       const isLow =
         state.yirBalance?.ok &&
@@ -6710,9 +6518,6 @@ function syncStudioQuoteAndAgentButtons() {
     } else if (q.count === 0) {
       setButtonLabel(els.btnGenerate, i18n.t("studio.generateNeedSelect"));
       els.btnGenerate.disabled = true;
-    } else if (trialImgBlocked) {
-      setButtonLabel(els.btnGenerate, i18n.t("studio.generateBtn", { count: q.count }));
-      els.btnGenerate.disabled = true;
     } else {
       setButtonLabel(els.btnGenerate, i18n.t("studio.generateBtn", { count: q.count }));
       els.btnGenerate.disabled = Boolean(state.studio.imageSubmitting);
@@ -6725,20 +6530,20 @@ function syncStudioQuoteAndAgentButtons() {
   const aiEffective = isStudioAiDraftEffective();
   if (els.studioRecipeCrossStyleToggle) {
     els.studioRecipeCrossStyleToggle.checked = Boolean(state.studio.recipeCrossStyleAi);
-    els.studioRecipeCrossStyleToggle.disabled = !canShowCrossStyleToggle() || Boolean(state.studio.aiDrafting) || trialAiBlocked;
+    els.studioRecipeCrossStyleToggle.disabled = !canShowCrossStyleToggle() || Boolean(state.studio.aiDrafting);
   }
   if (els.studioAiDraftToggle) {
-    els.studioAiDraftToggle.checked = Boolean(state.studio.aiDraftEnabled) && !trialAiBlocked;
-    els.studioAiDraftToggle.disabled = !allowGen || Boolean(state.studio.aiDrafting) || trialAiBlocked;
+    els.studioAiDraftToggle.checked = Boolean(state.studio.aiDraftEnabled);
+    els.studioAiDraftToggle.disabled = !allowGen || Boolean(state.studio.aiDrafting);
   }
   if (els.studioAiDraftLabel) {
-    els.studioAiDraftLabel.classList.toggle("is-checked", Boolean(state.studio.aiDraftEnabled) && !trialAiBlocked);
-    els.studioAiDraftLabel.classList.toggle("is-disabled", !allowGen || Boolean(state.studio.aiDrafting) || trialAiBlocked);
+    els.studioAiDraftLabel.classList.toggle("is-checked", Boolean(state.studio.aiDraftEnabled));
+    els.studioAiDraftLabel.classList.toggle("is-disabled", !allowGen || Boolean(state.studio.aiDrafting));
   }
   if (els.studioAiDraftText) {
     els.studioAiDraftText.textContent = i18n.t("studio.aiDraftToggleLabel");
   }
-  const aiModeActive = Boolean(allowGen && aiEffective && !trialAiBlocked);
+  const aiModeActive = Boolean(allowGen && aiEffective);
   if (els.btnGenModeFree) {
     const freeActive = !aiModeActive;
     els.btnGenModeFree.classList.toggle("is-active", freeActive);
@@ -6748,7 +6553,7 @@ function syncStudioQuoteAndAgentButtons() {
   if (els.btnGenModeAi) {
     els.btnGenModeAi.classList.toggle("is-active", aiModeActive);
     els.btnGenModeAi.setAttribute("aria-checked", String(aiModeActive));
-    els.btnGenModeAi.disabled = !allowGen || Boolean(state.studio.aiDrafting) || trialAiBlocked;
+    els.btnGenModeAi.disabled = !allowGen || Boolean(state.studio.aiDrafting);
   }
   if (els.studioAiAutoRecipeRow) {
     const subj = normalizeStudioSubject(state.studio.subjectType);
@@ -6792,8 +6597,7 @@ function syncStudioQuoteAndAgentButtons() {
       !allowGen ||
       Boolean(state.studio.aiDrafting) ||
       Boolean(state.studio.agentSubmitting) ||
-      Boolean(state.studio.planner?.expanding) ||
-      trialAiBlocked;
+      Boolean(state.studio.planner?.expanding);
   }
 
   if (state.studio.aiDrafting) {
@@ -6813,7 +6617,7 @@ function syncStudioQuoteAndAgentButtons() {
       els.btnAgentPolish.disabled = true;
     } else {
       setButtonLabel(els.btnAgentPolish, i18n.t("studio.aiPolishLabel"));
-      els.btnAgentPolish.disabled = !allowGen || Boolean(state.studio.agentSubmitting) || trialAiBlocked;
+      els.btnAgentPolish.disabled = !allowGen || Boolean(state.studio.agentSubmitting);
     }
   }
 }
@@ -6821,8 +6625,7 @@ function syncStudioQuoteAndAgentButtons() {
 async function loadStudioConfig() {
   try {
     state.studioConfig = await api("/api/v1/prompts/studio-config");
-    syncTrialStatusBanner();
-    syncStudioModelSelect();
+      syncStudioModelSelect();
     syncAestheticWorkbench();
     syncStudioQuoteAndAgentButtons();
     syncYirBalanceUi();
@@ -6882,7 +6685,7 @@ async function submitImageGeneration() {
       },
     });
     if (!authCtx.isStillCurrent()) return;
-    if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
     state.studio.pendingImageDraft = null;
     if (submittedIds.size > 0) {
       const activeRemoved = submittedIds.has(state.studio.activeCandidateId);
@@ -7076,7 +6879,7 @@ async function submitAiDraftCandidates() {
       },
     });
     if (!authCtx.isStillCurrent()) return;
-    if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
     delete state.studio.pendingAgentDrafts[mode];
 
     const submittedJob = Array.isArray(res.jobs) ? res.jobs[0] : null;
@@ -7548,7 +7351,7 @@ async function generateCollectionPlan() {
       },
     });
     if (!authCtx.isStillCurrent() || planner.epoch !== myEpoch) return;
-    if (data?.trialQuota) applyTrialQuotaPatch(data.trialQuota);
+
     const items = (Array.isArray(data?.items) ? data.items : []).map((it, idx) =>
       normalizeCollectionPlanItem(it, idx, ctx.subjectType)
     );
@@ -7605,7 +7408,7 @@ async function replaceCollectionPlanRow(rowId) {
       },
     });
     if (!authCtx.isStillCurrent() || planner.epoch !== myEpoch) return;
-    if (data?.trialQuota) applyTrialQuotaPatch(data.trialQuota);
+
     const curIdx = planner.rows.findIndex((r) => r.id === rowId);
     if (curIdx >= 0 && data?.item) {
       const normalized = normalizeCollectionPlanItem({ ...data.item, id: rowId }, curIdx, ctx.subjectType);
@@ -7768,7 +7571,7 @@ async function expandCollectionPlanToStudio() {
         },
       });
       if (!authCtx.isStillCurrent() || planner.epoch !== myEpoch) return;
-      if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
 
       const submittedJob = Array.isArray(res.jobs) ? res.jobs[0] : null;
       if (!submittedJob?.id) {
@@ -7921,7 +7724,7 @@ async function submitAgentPolish() {
       },
     });
     if (!authCtx.isStillCurrent()) return;
-    if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
     delete state.studio.pendingAgentDrafts[mode];
 
     const submittedJob = Array.isArray(res.jobs) ? res.jobs[0] : null;
@@ -9209,7 +9012,7 @@ async function retryFailedAgentTask(job) {
       body: {},
     });
     if (!authCtx.isStillCurrent()) return;
-    if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
     if (res?.job) {
       upsertLocalTask(res.job);
     }
@@ -9248,7 +9051,7 @@ async function retryFailedImageTask(job) {
       body: {},
     });
     if (!authCtx.isStillCurrent()) return;
-    if (res?.trialQuota) applyTrialQuotaPatch(res.trialQuota);
+
     if (res?.job) {
       upsertLocalTask(res.job);
     }
@@ -9328,13 +9131,6 @@ function resetUserSessionState({
   state.csrf = nextCsrf || "";
   if (nextCapabilities) {
     state.capabilities = { ...state.capabilities, ...nextCapabilities };
-  } else if (isDesktopMode()) {
-    const authedNow = Boolean(nextUser);
-    state.capabilities = {
-      canManage: authedNow,
-      canGenerate: authedNow,
-      canManageInvites: false,
-    };
   } else if (!isLocalMode()) {
     const adminNow = Boolean(nextUser && (nextUser.role === "admin" || nextUser.role === "super_admin"));
     state.capabilities = {
@@ -9433,24 +9229,21 @@ function resetUserSessionState({
   syncAdminViews();
   syncAestheticWorkbench();
   syncStudioQuoteAndAgentButtons();
-  if (reloadData && (!isDesktopMode() || Boolean(state.user))) {
+  if (reloadData) {
     loadCatalog();
     if (state.user && canGenerate()) loadTasks();
     if (state.activeTab === "admin" && isAdmin()) loadAdminData();
   }
 }
 
-async function loadSession({ verify = false } = {}) {
+async function loadSession() {
   const rToken = sessionRefreshEpoch.next();
   const aToken = authEpoch.current();
   try {
-    const data = await api(verify ? "/api/v1/account/session?verify=1" : "/api/v1/account/session");
+    const data = await api("/api/v1/account/session");
     if (!sessionRefreshEpoch.isCurrent(rToken) || !authEpoch.isCurrent(aToken)) return;
     if (data.mode === "online" || data.mode === "local" || data.mode === "desktop") {
       state.appMode = data.mode;
-    }
-    if (data.desktopAuth !== undefined) {
-      state.desktopAuth = data.desktopAuth;
     }
     if (data.capabilities && typeof data.capabilities === "object") {
       state.capabilities = { ...state.capabilities, ...data.capabilities };
@@ -9478,7 +9271,7 @@ async function loadSession({ verify = false } = {}) {
         nextCsrf: data.csrf || "",
         nextCapabilities: data.capabilities || null,
         closeAuthModal: authShowingProfile,
-        reloadData: !isDesktopMode() || Boolean(nextUser),
+        reloadData: true,
       });
       return;
     }
@@ -9635,23 +9428,6 @@ function renderProfileSummary() {
       val: state.user.emailVerified ? i18n.t("profile.verifiedYes") : i18n.t("profile.verifiedNo"),
     },
   ];
-  if (state.user.role === "trial" && state.user.trialQuota) {
-    const tq = state.user.trialQuota;
-    const isZh = i18n.getLocale().startsWith("zh");
-    const hrs = tq.expiresAt > Date.now() ? Math.max(1, Math.ceil((tq.expiresAt - Date.now()) / 3600000)) : 0;
-    rows.push({
-      k: "trial_time",
-      label: isZh ? "试用剩余" : "Trial Left",
-      val: hrs > 0 ? (isZh ? `${hrs} 小时` : `${hrs}h`) : isZh ? "已到期" : "Expired",
-    });
-    rows.push({
-      k: "trial_quota",
-      label: isZh ? "免费额度" : "Free Quota",
-      val: isZh
-        ? `生图 ${tq.imagesRemaining}/${tq.imageLimit} · AI ${tq.aiRemaining}/${tq.aiLimit}`
-        : `Img ${tq.imagesRemaining}/${tq.imageLimit} · AI ${tq.aiRemaining}/${tq.aiLimit}`,
-    });
-  }
   els.profileSummary.className = "profile-summary-grid";
   reconcileKeyedChildren(els.profileSummary, rows, {
     getKey: (r) => r.k,
@@ -9763,8 +9539,8 @@ function syncOnlineIntro() {
   const online = !isLocalMode();
   const video = els.introDemoVideo;
   if (video && online && !introDemoMediaBound) {
-    video.poster = "/assets/online/jingji-demo-poster.webp";
-    video.src = "/assets/online/jingji-demo.mp4";
+    video.poster = "/assets/online/jingji-demo-poster.webp?v=2";
+    video.src = "/assets/online/jingji-demo.mp4?v=2";
     introDemoMediaBound = true;
   }
 }
@@ -9779,12 +9555,12 @@ function openInfoModal(docKey) {
       titleZh: "使用指南",
       titleEn: "User Guide",
       sectionsZh: [
-        ["1. 公开精选与邮箱登录", "已上架角色设定长期免登录免费开放，每期更新内容同步免费上架，支持看高清大图、点赞与一键复制提示词。怪物/场景/道具全库与提示词工作台面向登录成员开放：使用 6 位邮箱验证码登录，首次验证后自动建号（正式会员最多同时保持 2 台设备在线，试用账号限 1 台）。"],
+        ["1. 公开精选与邮箱登录", "已上架角色设定长期免登录免费开放，每期更新内容同步免费上架，支持看高清大图、点赞与一键复制提示词。怪物/场景/道具全库与提示词工作台面向登录成员开放：使用 6 位邮箱验证码登录，首次验证后自动建号。"],
         ["2. 设定库查阅与收藏", "在「提示词库」中按分类、题材、性别、年龄段、画风与体型快速筛选原创角色与怪物设定，支持一键点赞、收藏、切换多视图排版与一键导入工作台。"],
         ["3. 提示词工作台自由拼词", "登录用户可在「提示词工作台」自由搭配大师美学配方、审美风味、7 槽位外观与 12 种角色 / 4 种怪物多视图，一键复制成品提示词到 GPT Image、Nano Banana、即梦、可灵等工具使用。"],
       ],
       sectionsEn: [
-        ["1. Free Showcase & Email Sign-In", "All published character presets and every new release are free to browse, like, and copy without signing in. The full 4-subject library and Prompt Studio are open to signed-in members: sign in with a 6-digit email code (up to 2 concurrent devices for permanent members, 1 for trial)."],
+        ["1. Free Showcase & Email Sign-In", "All published character presets and every new release are free to browse, like, and copy without signing in. The full 4-subject library and Prompt Studio are open to signed-in members: sign in with a 6-digit email code."],
         ["2. Browse, Like & Favorite", "Filter original character, monster, scene, prop, short-film style, and voice prompts by theme, style, and layout. Like, favorite, preview multiview templates, and send prompts to the Studio."],
         ["3. Prompt Studio Composition", "Compose prompts using Master Style Recipes, Aesthetic Flavors, 7 slots, and 16 multiview layouts, then copy directly into GPT Image, Nano Banana, Jimeng, or your preferred generator."],
       ],
@@ -9807,13 +9583,13 @@ function openInfoModal(docKey) {
       titleZh: "常见问题",
       titleEn: "Frequently Asked Questions",
       sectionsZh: [
-        ["不登录可以看什么？站内有充值或付费入口吗？", "本站不设任何在线充值、积分扣费或站内交易入口。未登录游客可直接免费查阅已上架角色设定，且每期更新的新内容都会同步免费上架，支持看高清大图、点赞与一键复制提示词；怪物/场景/道具全库与 AI 工作台面向登录成员开放。"],
-        ["如何在新设备上登录？", "在新设备上使用相同邮箱，输入邮箱验证码即可登录（最多同时保持 2 台设备在线，超出自动顶掉最早设备）。"],
+        ["不登录可以看什么？站内有充值或付费入口吗？", "本站不设任何在线充值、积分扣费或站内交易入口。未登录游客可直接免费查阅已上架角色设定，且每期更新的新内容都会同步免费上架，支持看高清大图、点赞与一键复制提示词；登录成员可以浏览完整词库，在提示词工作台手动拼词。官网 AI 仅向管理员开放。"],
+        ["如何在新设备上登录？", "在新设备上使用相同邮箱，输入邮箱验证码即可登录。"],
         ["如何使用工作台生成的提示词？", "在「提示词工作台」选好大师美学配方、多视图版式与外观槽位后，点击生成候选卡片即可一键复制完整中文提示词，直接粘贴到你常用的生图工具中出图。"],
       ],
       sectionsEn: [
-        ["What can guests browse? Are there on-site charges?", "This site has no on-site checkout, top-ups, or billing. Guests can freely browse published character presets and every new update without signing in (view HD sheets, like, and copy prompts). The full 4-subject library and AI studio are open to signed-in members."],
-        ["How do I sign in on a new device?", "Use the same email address and sign in with a 6-digit email verification code (up to 2 concurrent devices)."],
+        ["What can guests browse? Are there on-site charges?", "This site has no on-site checkout, top-ups, or billing. Guests can freely browse published character presets and every new update without signing in (view HD sheets, like, and copy prompts). Members can browse the full library and compose prompts manually. Only site administrators can use hosted AI."],
+        ["How do I sign in on a new device?", "Use the same email address and sign in with a 6-digit email verification code."],
         ["How do I use prompts composed in the Studio?", "Choose a Master Style Recipe, multiview layout, and slot options in the Studio, generate candidate cards, and copy the full prompt into your preferred image generator."],
       ],
     },
@@ -9822,12 +9598,12 @@ function openInfoModal(docKey) {
       titleEn: "Usage Declaration & Terms",
       sectionsZh: [
         ["服务范围与站内无交易声明", "镜集提示词设定库长期免登录免费开放已上架角色设定，并同步免费上架每期更新内容；完整四主体词库与提示词工作台面向登录成员开放。本站不提供任何站内在线充值、交易结算、订阅扣费或按次收费功能。"],
-        ["账号与设备规范", "请使用本人邮箱登录，禁止转售、公开传播、批量爬取或通过自动化脚本高频抓取站点数据。同一邮箱最多同时保持 2 台登录设备。"],
+        ["账号与设备规范", "请使用本人邮箱登录，禁止转售、公开传播、批量爬取或通过自动化脚本高频抓取站点数据。普通成员可同时在多台设备登录。"],
         ["内容授权范围", "站内提示词与工作台组合方案可供个人学习、灵感参考与正常创作使用，请勿将本库素材打包二次倒卖或用于违法违规用途。"],
       ],
       sectionsEn: [
         ["Service Scope & No On-Site Billing", "JingJi Prompt Studio freely provides published character prompts and every new update without login, while the full 4-subject library and studio are open to signed-in members. No on-site top-ups, checkout, or subscriptions exist on this site."],
-        ["Account & Fair Use", "Use your own email address to sign in. Automated scraping, reselling access, or abusive traffic is prohibited (max 2 concurrent devices per email)."],
+        ["Account & Fair Use", "Use your own email address to sign in. Automated scraping, reselling access, or abusive traffic is prohibited."],
         ["Permitted Use", "Curated prompts and studio compositions may be used for creative reference and lawful workflows. Repackaging the catalog for resale is prohibited."],
       ],
     },
@@ -9836,9 +9612,9 @@ function openInfoModal(docKey) {
       titleEn: "Privacy Policy",
       sectionsZh: isDesktopMode()
         ? [
-            ["最小必要信息收集", "桌面客户端仅收集您主动输入的官网邮箱地址，用于官网登录验证码校验与同时在线设备数控制（最多 2 台设备），不收集手机号、实名身份证件或任何银行卡支付信息。"],
-            ["本地私库 100% 存本机", "您在桌面客户端内创建的私有设定词条、参考图、生成记录、自定义大师配方、配件词库与个人 API Key 均 100% 保存在本机 data/ 目录内，绝不上传至服务器。"],
-            ["账号注销与联系", `如需注销您的官网邮箱账号并删除邮箱与会话记录，请联系 ${supportEmail}，管理员核实后将彻底清除。`],
+            ["本地工作台", "无需账号即可离线使用。词库、图片、设置和个人 API Key 保存在本机。"],
+            ["模型服务", "主动运行 AI 功能时，所选模型服务会收到相应的提示词或参考图。"],
+            ["官网账号", "官网的邮箱登录与本地工作台独立。"],
           ]
         : [
             ["最小必要信息收集", "本站仅收集您主动输入的邮箱地址、可选昵称，以及点赞/收藏记录与会话登录态（HttpOnly Cookie），不收集手机号、实名身份证件或任何银行卡支付信息。"],
@@ -9847,9 +9623,9 @@ function openInfoModal(docKey) {
           ],
       sectionsEn: isDesktopMode()
         ? [
-            ["Minimal Data Collection", "The desktop client only sends your email to the official server for login OTP verification and concurrent device checks (max 2 devices). No phone numbers, IDs, or payment details are collected."],
-            ["100% Local Private Data", "All private prompts, uploaded images, generation history, custom recipes/traits, and personal API keys are stored strictly on your local disk under data/ and are never uploaded to our server."],
-            ["Account Deletion", `To delete your official email account and login records, contact ${supportEmail}.`],
+            ["Local workspace", "Use the workspace offline without an account. Your library, images, settings and API keys are stored on this computer."],
+            ["Model services", "Running an AI action sends its prompt or reference images to the model service you configured."],
+            ["Website account", "Email sign-in on the website is separate from this workspace."],
           ]
         : [
             ["Minimal Data Collection", "This site stores only your email address, optional nickname, likes/favorites, and HttpOnly session cookies. No payment cards, phone numbers, or government IDs are collected."],
@@ -13187,42 +12963,11 @@ function syncAdminUsersView() {
   const syncUserRow = (row, u) => {
     row.querySelector(".usr-email").textContent = u.email || u.username;
     const roleEl = row.querySelector(".usr-role");
-    const isTrial = u.role === "trial";
-    roleEl.textContent = String(u.role || "user").toUpperCase();
-    roleEl.className =
-      u.role === "admin"
-        ? "badge status-approved usr-role"
-        : isTrial
-          ? "badge status-pending usr-role"
-          : "badge usr-role";
-    const metaEl = row.querySelector(".usr-meta");
-    const devCap = isTrial ? 1 : 2;
-    let trialMeta = "";
-    if (isTrial) {
-      const tq = u.trialQuota || {};
-      const expAt = Number(u.expiresAt || tq.expiresAt || 0);
-      const hrs = expAt > Date.now() ? Math.max(1, Math.ceil((expAt - Date.now()) / 3600000)) : 0;
-      const imgUsed = Number(tq.imagesUsed ?? 0);
-      const imgLim = Number(tq.imageLimit ?? 10);
-      const aiUsed = Number(tq.aiUsed ?? 0);
-      const aiLim = Number(tq.aiLimit ?? 20);
-      trialMeta = isZh
-        ? hrs > 0
-          ? ` · 剩 ${hrs}h · 图 ${imgUsed}/${imgLim} · AI ${aiUsed}/${aiLim}`
-          : ` · 试用已到期 · 图 ${imgUsed}/${imgLim}`
-        : hrs > 0
-          ? ` · ${hrs}h left · Img ${imgUsed}/${imgLim} · AI ${aiUsed}/${aiLim}`
-          : ` · Trial expired · Img ${imgUsed}/${imgLim}`;
-    }
-    metaEl.textContent = isZh
-      ? `${u.nickname || ""} · 活跃设备 ${u.activeSessions ?? 0}/${devCap}${trialMeta} · ${u.status === "disabled" ? "已停用" : "正常"}`
-      : `${u.nickname || ""} · Devices ${u.activeSessions ?? 0}/${devCap}${trialMeta} · ${u.status}`;
-    const extendBtn = row.querySelector(".btn-usr-extend");
-    extendBtn.hidden = !isTrial;
-    extendBtn.textContent = "+24h";
-    const upgradeBtn = row.querySelector(".btn-usr-upgrade");
-    upgradeBtn.hidden = !isTrial;
-    upgradeBtn.textContent = isZh ? "转为正式" : "Upgrade";
+    roleEl.textContent = String(u.role || "member").toUpperCase();
+    roleEl.className = u.role === "admin" ? "badge status-approved usr-role" : "badge usr-role";
+    row.querySelector(".usr-meta").textContent = isZh
+      ? `${u.nickname || ""} · 活跃会话 ${u.activeSessions ?? 0} · ${u.status === "disabled" ? "已停用" : "正常"}`
+      : `${u.nickname || ""} · Sessions ${u.activeSessions ?? 0} · ${u.status}`;
     const toggleBtn = row.querySelector(".btn-usr-toggle");
     toggleBtn.hidden = u.role === "admin";
     toggleBtn.textContent = u.status === "disabled" ? (isZh ? "恢复启用" : "Enable") : (isZh ? "停用账号" : "Disable");
@@ -13247,38 +12992,6 @@ function syncAdminUsersView() {
       left.append(email, role, meta);
       const actions = document.createElement("div");
       actions.className = "usr-actions";
-      const extendBtn = document.createElement("button");
-      extendBtn.type = "button";
-      extendBtn.className = "btn btn-sm btn-ghost btn-usr-extend";
-      extendBtn.addEventListener("click", async () => {
-        const latest = state.adminUsers.find((x) => x.id === u.id) || u;
-        try {
-          await api(`/api/v1/admin/users/${encodeURIComponent(latest.id)}`, {
-            method: "PATCH",
-            body: { action: "extend", extraHours: 24 },
-          });
-          showToast(isZh ? "已延长 24 小时试用" : "Extended trial by 24h");
-          await loadAdminUsers();
-        } catch (err) {
-          showToast(err.message, true);
-        }
-      });
-      const upgradeBtn = document.createElement("button");
-      upgradeBtn.type = "button";
-      upgradeBtn.className = "btn btn-sm btn-secondary btn-usr-upgrade";
-      upgradeBtn.addEventListener("click", async () => {
-        const latest = state.adminUsers.find((x) => x.id === u.id) || u;
-        try {
-          await api(`/api/v1/admin/users/${encodeURIComponent(latest.id)}`, {
-            method: "PATCH",
-            body: { action: "upgrade" },
-          });
-          showToast(isZh ? "已转为永久正式会员" : "Upgraded to permanent member");
-          await loadAdminUsers();
-        } catch (err) {
-          showToast(err.message, true);
-        }
-      });
       const toggleBtn = document.createElement("button");
       toggleBtn.type = "button";
       toggleBtn.className = "btn btn-sm btn-danger btn-usr-toggle";
@@ -13296,7 +13009,7 @@ function syncAdminUsersView() {
           showToast(err.message, true);
         }
       });
-      actions.append(extendBtn, upgradeBtn, toggleBtn);
+      actions.append(toggleBtn);
       row.append(left, actions);
       syncUserRow(row, u);
       return row;
@@ -16330,268 +16043,6 @@ async function performLogout() {
 
 els.btnLogout?.addEventListener("click", () => performLogout());
 
-// ---------- DESKTOP EDITION EMAIL OTP GATE ----------
-function syncDesktopOtpCooldownUi() {
-  if (!els.btnDesktopResendOtp) return;
-  const remain = Math.max(0, Math.ceil((state.desktopOtpCooldownUntil - Date.now()) / 1000));
-  if (remain > 0) {
-    els.btnDesktopResendOtp.disabled = true;
-    els.btnDesktopResendOtp.textContent = i18n.t("auth.resendOtpWait", { sec: remain });
-  } else {
-    els.btnDesktopResendOtp.disabled = false;
-    els.btnDesktopResendOtp.textContent = i18n.t("auth.resendOtpBtn");
-    if (state.desktopOtpTimerId) {
-      clearInterval(state.desktopOtpTimerId);
-      state.desktopOtpTimerId = null;
-    }
-  }
-}
-
-function startDesktopOtpCooldown(seconds = 60) {
-  state.desktopOtpCooldownUntil = Date.now() + Math.max(1, Number(seconds || 60)) * 1000;
-  if (state.desktopOtpTimerId) clearInterval(state.desktopOtpTimerId);
-  syncDesktopOtpCooldownUi();
-  state.desktopOtpTimerId = setInterval(syncDesktopOtpCooldownUi, 1000);
-}
-
-function getDesktopOtpCodeValue() {
-  return (els.desktopOtpDigitBoxes || []).map((b) => String(b.value || "").replace(/\D+/g, "").slice(0, 1)).join("");
-}
-
-function setDesktopOtpDigitValues(rawStr) {
-  const digits = String(rawStr || "").replace(/\D+/g, "").slice(0, 6);
-  const boxes = els.desktopOtpDigitBoxes || [];
-  boxes.forEach((box, idx) => {
-    const ch = digits[idx] || "";
-    box.value = ch;
-    box.classList.toggle("is-filled", Boolean(ch));
-  });
-  syncDesktopOtpButtons();
-}
-
-function syncDesktopOtpButtons() {
-  if (els.btnDesktopSendOtp) {
-    const ready = isValidEmailFormat(els.desktopOtpEmail?.value) && !state.desktopOtpSending;
-    els.btnDesktopSendOtp.disabled = !ready;
-    els.btnDesktopSendOtp.textContent = i18n.t(state.desktopOtpSending ? "auth.sendingOtpBtn" : "auth.continueEmailBtn");
-  }
-  if (els.btnDesktopVerifyOtp) {
-    const ready = getDesktopOtpCodeValue().length === 6 && !state.desktopOtpVerifying;
-    els.btnDesktopVerifyOtp.disabled = !ready;
-    els.btnDesktopVerifyOtp.textContent = i18n.t(state.desktopOtpVerifying ? "auth.verifyingOtpBtn" : "auth.continueVerifyBtn");
-  }
-}
-
-function setDesktopOtpStep(step) {
-  const showCode = step === "code";
-  state.desktopOtpStep = showCode ? "code" : "email";
-  if (els.desktopAuthStepEntry) els.desktopAuthStepEntry.hidden = showCode;
-  if (els.desktopAuthStepOtp) els.desktopAuthStepOtp.hidden = !showCode;
-  if (els.btnDesktopOtpBack) els.btnDesktopOtpBack.hidden = !showCode;
-  if (els.desktopAuthSpacer) els.desktopAuthSpacer.hidden = showCode;
-  if (showCode && els.desktopOtpSentHint) {
-    els.desktopOtpSentHint.textContent = i18n.t("auth.otpSentTo", {
-      email: state.desktopOtpEmail || els.desktopOtpEmail?.value?.trim() || "",
-    });
-  }
-  syncDesktopOtpButtons();
-}
-
-async function sendDesktopEmailOtp(emailAddr) {
-  const cleanEmail = String(emailAddr || "").trim();
-  if (!isValidEmailFormat(cleanEmail)) {
-    els.desktopOtpEmail?.focus();
-    return;
-  }
-  state.desktopOtpSending = true;
-  syncDesktopOtpButtons();
-  if (els.btnDesktopResendOtp) els.btnDesktopResendOtp.disabled = true;
-  try {
-    const res = await api("/api/v1/account/email-otp/request", {
-      method: "POST",
-      body: { email: cleanEmail, locale: i18n.getLocale() },
-    });
-    state.desktopOtpEmail = res.email || cleanEmail;
-    if (els.desktopOtpEmail) els.desktopOtpEmail.value = state.desktopOtpEmail;
-    if (state.desktopAuth) state.desktopAuth.reason = "";
-    if (els.desktopAuthReason) els.desktopAuthReason.hidden = true;
-    setDesktopOtpDigitValues(res.devCode || "");
-    setDesktopOtpStep("code");
-    startDesktopOtpCooldown(res.cooldownSeconds || 60);
-    showToast(i18n.t(res.devCode ? "auth.otpDevToast" : "auth.otpSentToast"));
-    (res.devCode ? els.desktopOtpDigitBoxes?.[5] : els.desktopOtpDigitBoxes?.[0])?.focus();
-  } catch (err) {
-    showToast(err.message, true);
-    syncDesktopOtpCooldownUi();
-  } finally {
-    state.desktopOtpSending = false;
-    syncDesktopOtpButtons();
-  }
-}
-
-async function verifyDesktopEmailOtp() {
-  const emailAddr = state.desktopOtpEmail || els.desktopOtpEmail?.value?.trim() || "";
-  const code = getDesktopOtpCodeValue();
-  if (!emailAddr || code.length !== 6) {
-    const firstEmpty = (els.desktopOtpDigitBoxes || []).find((b) => !b.value) || els.desktopOtpDigitBoxes?.[0];
-    firstEmpty?.focus();
-    return;
-  }
-  state.desktopOtpVerifying = true;
-  syncDesktopOtpButtons();
-  try {
-    const res = await api("/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: emailAddr, code, locale: i18n.getLocale() },
-    });
-    state.desktopOtpEmail = "";
-    setDesktopOtpDigitValues("");
-    setDesktopOtpStep("email");
-    if (res.desktopAuth) state.desktopAuth = res.desktopAuth;
-    if (res.officialSiteUrl) state.siteMeta.officialSiteUrl = res.officialSiteUrl;
-    resetUserSessionState({
-      nextUser: res.user,
-      nextCsrf: "",
-      nextCapabilities: res.capabilities || { canManage: true, canGenerate: true, canManageInvites: false },
-      closeAuthModal: true,
-      reloadData: false,
-    });
-    const displayName = res.user.nickname || res.user.username || res.user.email;
-    showToast(res.isNewUser ? i18n.t("auth.welcomeNew", { name: displayName }) : i18n.t("toast.welcome", { name: displayName }));
-    await Promise.all([
-      loadStudioConfig(),
-      loadStudioParts(),
-      loadStudioRecipes(),
-      loadFacets(),
-      loadCatalog(),
-      loadTasks(),
-    ]);
-    syncLocalSidebarActive();
-  } catch (err) {
-    showToast(err.message, true);
-    setDesktopOtpDigitValues("");
-    els.desktopOtpDigitBoxes?.[0]?.focus();
-  } finally {
-    state.desktopOtpVerifying = false;
-    syncDesktopOtpButtons();
-  }
-}
-
-els.desktopOtpEmail?.addEventListener("input", () => syncDesktopOtpButtons());
-els.formDesktopEmailOtp?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await sendDesktopEmailOtp(els.desktopOtpEmail?.value);
-});
-els.desktopAuthStepOtp?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  await verifyDesktopEmailOtp();
-});
-els.btnDesktopResendOtp?.addEventListener("click", () => {
-  sendDesktopEmailOtp(state.desktopOtpEmail || els.desktopOtpEmail?.value);
-});
-els.btnDesktopOtpBack?.addEventListener("click", () => {
-  setDesktopOtpStep("email");
-  els.desktopOtpEmail?.focus();
-});
-els.btnDesktopViewRules?.addEventListener("click", () => openRulesModal({ showAgreeButton: false }));
-els.btnDesktopGateTheme?.addEventListener("click", () => themeCtrl.toggleTheme());
-els.btnDesktopGateLang?.addEventListener("click", () => {
-  applyLocaleSelection(i18n.getLocale().startsWith("zh") ? "en" : "zh");
-  syncDesktopAuthUi();
-  syncDesktopOtpButtons();
-});
-
-for (const box of els.desktopOtpDigitBoxes || []) {
-  const idx = Number(box.dataset.otpIdx || 0);
-  box.addEventListener("input", () => {
-    const digits = String(box.value || "").replace(/\D+/g, "");
-    if (digits.length > 1) {
-      const merged = getDesktopOtpCodeValue().split("");
-      for (let i = 0; i < digits.length && idx + i < 6; i++) {
-        merged[idx + i] = digits[i];
-      }
-      setDesktopOtpDigitValues(merged.join(""));
-      const nextIdx = Math.min(5, idx + digits.length);
-      els.desktopOtpDigitBoxes[nextIdx]?.focus();
-      return;
-    }
-    const ch = digits.slice(-1);
-    box.value = ch;
-    box.classList.toggle("is-filled", Boolean(ch));
-    syncDesktopOtpButtons();
-    if (ch && idx < 5) {
-      els.desktopOtpDigitBoxes[idx + 1]?.focus();
-    }
-  });
-  box.addEventListener("paste", (ev) => {
-    const pasted = (ev.clipboardData || window.clipboardData)?.getData("text") || "";
-    const digits = pasted.replace(/\D+/g, "").slice(0, 6);
-    if (!digits) return;
-    ev.preventDefault();
-    setDesktopOtpDigitValues(digits);
-    const focusIdx = Math.min(5, Math.max(0, digits.length - 1));
-    els.desktopOtpDigitBoxes[focusIdx]?.focus();
-  });
-  box.addEventListener("keydown", (ev) => {
-    if (ev.key === "Backspace") {
-      if (!box.value && idx > 0) {
-        ev.preventDefault();
-        const prev = els.desktopOtpDigitBoxes[idx - 1];
-        if (prev) {
-          prev.value = "";
-          prev.classList.remove("is-filled");
-          prev.focus();
-          syncDesktopOtpButtons();
-        }
-      }
-    } else if (ev.key === "ArrowLeft" && idx > 0) {
-      ev.preventDefault();
-      els.desktopOtpDigitBoxes[idx - 1]?.focus();
-    } else if (ev.key === "ArrowRight" && idx < 5) {
-      ev.preventDefault();
-      els.desktopOtpDigitBoxes[idx + 1]?.focus();
-    } else if (ev.key === "Enter" && getDesktopOtpCodeValue().length === 6) {
-      ev.preventDefault();
-      verifyDesktopEmailOtp();
-    }
-  });
-  box.addEventListener("focus", () => box.select());
-}
-
-els.btnDesktopLogout?.addEventListener("click", async () => {
-  closeLocalAccountPopover();
-  await performLogout();
-});
-
-els.btnDesktopRecheck?.addEventListener("click", async () => {
-  if (!isDesktopMode()) return;
-  closeLocalAccountPopover();
-  els.btnDesktopRecheck.disabled = true;
-  try {
-    const res = await api("/api/v1/desktop/auth/recheck", { method: "POST" });
-    state.desktopAuth = res.desktopAuth || null;
-    if (!res.authenticated || !res.user) {
-      resetUserSessionState({
-        nextUser: null,
-        nextCsrf: "",
-        nextCapabilities: res.capabilities || { canManage: false, canGenerate: false, canManageInvites: false },
-        closeAuthModal: true,
-        reloadData: false,
-      });
-      showToast(res.desktopAuth?.reason || i18n.t("desktop.sessionExpired"), true);
-    } else {
-      state.user = res.user;
-      syncDesktopAuthUi();
-      showToast(res.desktopAuth?.offline ? i18n.t("desktop.recheckOffline") : i18n.t("desktop.recheckOk"));
-    }
-  } catch (err) {
-    showToast(err.message, true);
-  } finally {
-    els.btnDesktopRecheck.disabled = false;
-  }
-});
-
-// Admin actions
 els.btnAdminRefreshPending.addEventListener("click", () => loadAdminData());
 els.btnAdminGpRefresh?.addEventListener("click", () => loadAdminGuestPublic());
 els.btnAdminJumpInvites?.addEventListener("click", () => setAdminSubtab("invites"));
@@ -17155,12 +16606,8 @@ async function boot() {
   initCustomSelects();
   els.finalPrompt.value = state.studio.finalPrompt;
   syncStaticI18n();
-  await loadSession({ verify: true });
+  await loadSession();
   trackAnalyticsEvent("page_view");
-  if (isDesktopMode() && !state.user) {
-    syncDesktopOtpButtons();
-    return;
-  }
   await Promise.all([
     loadStudioConfig(),
     loadStudioParts(),

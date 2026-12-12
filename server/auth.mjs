@@ -48,21 +48,8 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
 
   function formatUser(row) {
     if (!row) return null;
-    const role = isAdminEmail(row.email)
-      ? "admin"
-      : row.role === "admin"
-        ? "admin"
-        : row.role === "trial"
-          ? "trial"
-          : "member";
+    const role = isAdminEmail(row.email) || row.role === "admin" ? "admin" : "member";
     const username = String(row.email || "").split("@")[0] || `user_${row.id}`;
-    const isTrial = role === "trial";
-    const expiresAt = isTrial ? Number(row.expires_at || 0) : 0;
-    const expired = Boolean(isTrial && expiresAt > 0 && Date.now() >= expiresAt);
-    const imageLimit = isTrial ? Number(row.trial_image_limit || 0) : 0;
-    const imagesUsed = isTrial ? Number(row.trial_images_used || 0) : 0;
-    const aiLimit = isTrial ? Number(row.trial_ai_limit || 0) : 0;
-    const aiUsed = isTrial ? Number(row.trial_ai_used || 0) : 0;
     return {
       id: Number(row.id),
       username,
@@ -70,22 +57,7 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
       emailVerified: true,
       nickname: row.nickname || username,
       role,
-      isTrial,
       status: row.status,
-      expiresAt,
-      trialQuota: isTrial
-        ? {
-            expiresAt,
-            expired,
-            imageLimit,
-            imagesUsed,
-            imagesRemaining: Math.max(0, imageLimit - imagesUsed),
-            aiLimit,
-            aiUsed,
-            aiRemaining: Math.max(0, aiLimit - aiUsed),
-            maxResolution: "1K",
-          }
-        : null,
       createdAt: Number(row.created_at || 0),
       lastLoginAt: Number(row.last_login_at || 0),
     };
@@ -252,11 +224,9 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
           err.status = 403;
           throw err;
         }
-        const trialEnded = userRow.role === "trial" && userRow.expires_at > 0 && userRow.expires_at <= now;
-        const role = admin ? "admin" : trialEnded ? "member" : userRow.role;
-        const expiresAt = role === "trial" ? userRow.expires_at : 0;
-        db.prepare("UPDATE users SET role = ?, expires_at = ?, last_login_at = ? WHERE id = ?")
-          .run(role, expiresAt, now, userRow.id);
+        const role = admin || userRow.role === "admin" ? "admin" : "member";
+        db.prepare("UPDATE users SET role = ?, expires_at = 0, last_login_at = ? WHERE id = ?")
+          .run(role, now, userRow.id);
       } else {
         isNewUser = true;
         db.prepare(`INSERT INTO users(email, nickname, role, status, created_at, last_login_at)
@@ -268,24 +238,18 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
       // Mark OTP consumed only after user validation succeeds
       db.prepare("UPDATE email_otps SET used_at = ? WHERE id = ?").run(now, otpRow.id);
 
-      // Enforce max concurrent sessions per user (trial users: max 1 device; permanent: config.maxSessionsPerUser)
       db.prepare("DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?").run(userRow.id, now);
-      const maxDevices = userRow.role === "trial" ? 1 : config.maxSessionsPerUser;
-      const keepExisting = Math.max(0, maxDevices - 1);
-      const activeSessions = db
-        .prepare("SELECT token_hash FROM sessions WHERE user_id = ? ORDER BY last_seen_at DESC, created_at DESC")
-        .all(userRow.id);
-      if (activeSessions.length > keepExisting) {
-        const toDrop = activeSessions.slice(keepExisting);
-        const delStmt = db.prepare("DELETE FROM sessions WHERE token_hash = ?");
-        for (const s of toDrop) delStmt.run(s.token_hash);
+      if (userRow.role === "admin") {
+        db.prepare(`DELETE FROM sessions WHERE token_hash IN (
+          SELECT token_hash FROM sessions WHERE user_id = ?
+          ORDER BY last_seen_at DESC, created_at DESC LIMIT -1 OFFSET ?
+        )`).run(userRow.id, config.maxSessionsPerUser - 1);
       }
 
       const rawToken = crypto.randomBytes(32).toString("hex");
       const tokenHash = hmacHex(rawToken, config.appSecret, "session");
       const csrfToken = crypto.randomBytes(24).toString("hex");
-      const userExpiresAt = userRow.role === "trial" && Number(userRow.expires_at || 0) > 0 ? Number(userRow.expires_at) : 0;
-      const sessionExpiresAt = userExpiresAt ? Math.min(now + config.sessionTtlMs, userExpiresAt) : now + config.sessionTtlMs;
+      const sessionExpiresAt = now + config.sessionTtlMs;
       db.prepare(`
         INSERT INTO sessions(token_hash, user_id, csrf_token, device_label, ip, created_at, last_seen_at, expires_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -326,8 +290,7 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
       )
       .get(tokenHash);
     if (!row) return null;
-    const trialExpired = Boolean(row.role === "trial" && Number(row.expires_at || 0) > 0 && Number(row.expires_at) <= now);
-    if (Number(row.session_expires_at) <= now || row.status !== "active" || trialExpired) {
+    if (Number(row.session_expires_at) <= now || row.status !== "active") {
       db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
       return null;
     }
@@ -394,111 +357,6 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
     return formatUser(db.prepare("SELECT * FROM users WHERE id = ?").get(Number(userId)));
   }
 
-  function reserveTrialImageQuota(userId, count = 1) {
-    const n = Math.max(1, Math.round(Number(count) || 1));
-    const now = Date.now();
-    const res = db
-      .prepare(
-        `UPDATE users
-         SET trial_images_used = trial_images_used + ?
-         WHERE id = ? AND role = 'trial' AND status = 'active'
-           AND (expires_at = 0 OR expires_at > ?)
-           AND trial_images_used + ? <= trial_image_limit`
-      )
-      .run(n, Number(userId), now, n);
-    if (Number(res.changes || 0) !== 1) {
-      const row = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(userId));
-      const rem = Math.max(0, Number(row?.trial_image_limit || 0) - Number(row?.trial_images_used || 0));
-      const expired = Boolean(row && Number(row.expires_at || 0) > 0 && now >= Number(row.expires_at));
-      const err = new Error(
-        expired
-          ? "试用账号已到期，请使用邮箱验证码重新登录"
-          : rem > 0
-            ? `试用免费生图仅剩 ${rem} 张，本次提交 ${n} 张超出额度，请减少勾选数量`
-            : "试用免费生图额度（10 张）已用完"
-      );
-      err.status = 403;
-      err.code = expired ? "TRIAL_EXPIRED" : "TRIAL_QUOTA_EXCEEDED";
-      throw err;
-    }
-    return getUserById(userId)?.trialQuota || null;
-  }
-
-  function refundTrialImageQuota(userId, count = 1) {
-    const n = Math.max(1, Math.round(Number(count) || 1));
-    db.prepare(
-      "UPDATE users SET trial_images_used = MAX(0, trial_images_used - ?) WHERE id = ? AND role = 'trial'"
-    ).run(n, Number(userId));
-    return getUserById(userId)?.trialQuota || null;
-  }
-
-  function reserveTrialAiQuota(userId, count = 1) {
-    const n = Math.max(1, Math.round(Number(count) || 1));
-    const now = Date.now();
-    const res = db
-      .prepare(
-        `UPDATE users
-         SET trial_ai_used = trial_ai_used + ?
-         WHERE id = ? AND role = 'trial' AND status = 'active'
-           AND (expires_at = 0 OR expires_at > ?)
-           AND trial_ai_used + ? <= trial_ai_limit`
-      )
-      .run(n, Number(userId), now, n);
-    if (Number(res.changes || 0) !== 1) {
-      const row = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(userId));
-      const expired = Boolean(row && Number(row.expires_at || 0) > 0 && now >= Number(row.expires_at));
-      const err = new Error(
-        expired
-          ? "试用账号已到期，请使用邮箱验证码重新登录"
-          : `试用免费 AI 写词额度（${Number(row?.trial_ai_limit || 20)} 次）已用完`
-      );
-      err.status = 403;
-      err.code = expired ? "TRIAL_EXPIRED" : "TRIAL_QUOTA_EXCEEDED";
-      throw err;
-    }
-    return getUserById(userId)?.trialQuota || null;
-  }
-
-  function refundTrialAiQuota(userId, count = 1) {
-    const n = Math.max(1, Math.round(Number(count) || 1));
-    db.prepare(
-      "UPDATE users SET trial_ai_used = MAX(0, trial_ai_used - ?) WHERE id = ? AND role = 'trial'"
-    ).run(n, Number(userId));
-    return getUserById(userId)?.trialQuota || null;
-  }
-
-  function upgradeTrialUser(userId) {
-    const row = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(userId));
-    if (!row) {
-      const err = new Error("用户不存在");
-      err.status = 404;
-      throw err;
-    }
-    if (row.role === "trial") {
-      db.prepare("UPDATE users SET role = 'member', expires_at = 0 WHERE id = ?").run(row.id);
-    }
-    return getUserById(row.id);
-  }
-
-  function extendTrialUser(userId, extraHours = 24) {
-    const row = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(userId));
-    if (!row) {
-      const err = new Error("用户不存在");
-      err.status = 404;
-      throw err;
-    }
-    if (row.role !== "trial") {
-      const err = new Error("仅试用账号可延长有效期");
-      err.status = 400;
-      throw err;
-    }
-    const hrs = Math.max(1, Math.min(720, Math.round(Number(extraHours) || 24)));
-    const base = Math.max(Date.now(), Number(row.expires_at || 0));
-    const nextExp = base + hrs * 60 * 60 * 1000;
-    db.prepare("UPDATE users SET expires_at = ? WHERE id = ?").run(nextExp, row.id);
-    return getUserById(row.id);
-  }
-
   return {
     isAdminEmail,
     sendOtp,
@@ -509,11 +367,5 @@ export function createAuthService(store, config, { mailTransport = null, fetchIm
     listUsers,
     getUserById,
     setUserStatus,
-    reserveTrialImageQuota,
-    refundTrialImageQuota,
-    reserveTrialAiQuota,
-    refundTrialAiQuota,
-    upgradeTrialUser,
-    extendTrialUser,
   };
 }

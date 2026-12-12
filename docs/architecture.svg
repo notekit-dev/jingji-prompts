@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 446" role="img" aria-labelledby="title description">
+  <title id="title">镜集的本地架构与联网路径</title>
+  <desc id="description">桌面工作台在用户电脑上浏览、拼词、收藏和导出，词库、图像、生成记录和加密的个人 Key 保存在本机。用户可以另行打开镜集官网，或从工作台主动调用自己配置的模型服务。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M1 1l7 4-7 4" fill="none" stroke="#53626e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+      .heading { font-size: 25px; font-weight: 700; fill: #19262b; }
+      .body { font-size: 16px; fill: #30464d; }
+      .small { font-size: 14px; fill: #4d646b; }
+      .path { font-size: 15px; font-weight: 600; fill: #34464f; }
+    </style>
+  </defs>
+  <rect width="720" height="446" rx="18" fill="#f6f8f7"/>
+  <rect x="20" y="18" width="680" height="193" rx="14" fill="#e6f3ef" stroke="#84afa1"/>
+  <g fill="none" stroke="#286856" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="42" y="40" width="27" height="18" rx="3"/><path d="M55.5 59v5m-7 0h14"/>
+  </g>
+  <text x="82" y="61" class="heading">用户电脑</text>
+  <rect x="41" y="82" width="300" height="104" rx="9" fill="#fff" stroke="#bed7cd"/>
+  <text x="57" y="109" class="body" font-weight="700">镜集工作台</text>
+  <text x="57" y="138" class="body">浏览 · 拼词 · 收藏 · 导出</text>
+  <text x="57" y="166" class="small">Windows 桌面版或源码本地版</text>
+  <path d="M346 134h23" fill="none" stroke="#53626e" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="379" y="82" width="300" height="104" rx="9" fill="#fff" stroke="#bed7cd"/>
+  <text x="395" y="109" class="body" font-weight="700">本地存储</text>
+  <text x="395" y="138" class="body">SQLite 词库 · 图片 · 生成记录</text>
+  <text x="395" y="166" class="small">个人 API Key 在本机加密保存</text>
+  <g fill="none" stroke="#53626e" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)">
+    <path d="M172 211v65"/><path d="M548 211v65"/>
+  </g>
+  <rect x="93" y="232" width="158" height="25" rx="12" fill="#f6f8f7"/>
+  <rect x="467" y="232" width="162" height="25" rx="12" fill="#f6f8f7"/>
+  <text x="172" y="250" text-anchor="middle" class="path">在浏览器打开官网</text>
+  <text x="548" y="250" text-anchor="middle" class="path">主动运行 AI 功能</text>
+  <rect x="20" y="286" width="330" height="141" rx="14" fill="#f2f3fa" stroke="#b1b8d2"/>
+  <text x="42" y="327" class="heading">镜集官网</text>
+  <text x="42" y="360" class="body">浏览公开词库，用邮箱登录账号</text>
+  <text x="42" y="391" class="small">官网 AI 由站点管理员配置和使用</text>
+  <rect x="370" y="286" width="330" height="141" rx="14" fill="#fff5e8" stroke="#d4b694"/>
+  <text x="392" y="327" class="heading">模型服务</text>
+  <text x="392" y="360" class="body">桌面端使用用户配置的 API Key</text>
+  <text x="392" y="391" class="small">按请求接收提示词或参考图</text>
+</svg>

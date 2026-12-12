@@ -268,10 +268,7 @@ async function apiJson(baseUrl, pathname, { method = "GET", body = undefined, fe
         : status === 403
           ? "FORBIDDEN"
           : parsed?.code || `HTTP_${status}`;
-    const msg =
-      status === 401
-        ? "镜集桌面版尚未完成官网邮箱登录授权（或登录态已过期/被下线），请先打开「镜集.exe」完成登录后再执行 CLI。"
-        : parsed?.message || parsed?.error || `请求失败（HTTP ${status}）`;
+    const msg = parsed?.message || parsed?.error || `请求失败（HTTP ${status}）`;
     throw new CliError(msg, { code, exitCode: status === 401 || status === 403 ? 2 : 1 });
   }
   return parsed.data;
@@ -446,7 +443,7 @@ function summarizeHuman(cmd, data) {
   if (cmd === "status") {
     const lines = [
       `镜集服务：${data.serverUrl}（模式：${data.mode}，来源：${data.discoverySource}）`,
-      `账号授权：${data.authenticated ? `已授权（${data.user?.email || data.user?.username || "local"}）` : "未登录（请先在镜集.exe 登录）"}`,
+      `工作台状态：${data.authenticated ? `可用（${data.user?.email || data.user?.username || "local"}）` : "不可用"}`,
     ];
     if (data.catalog) {
       lines.push(`本地私库：共 ${data.catalog.totalApprovedCount} 条设定`);
@@ -540,13 +537,7 @@ async function handleStatus(baseUrl, discoverySource, flags, fetchImpl) {
           role: session.user.role,
         }
       : null,
-    desktopAuth: session?.desktopAuth
-      ? {
-          offline: Boolean(session.desktopAuth.offline),
-          graceRemainingMs: Number(session.desktopAuth.graceRemainingMs || 0),
-          officialSiteUrl: session.desktopAuth.officialSiteUrl || "",
-        }
-      : null,
+    officialSiteUrl: session?.officialSiteUrl || "",
     capabilities: session?.capabilities || {},
     catalog: null,
     ai: null,

@@ -2,7 +2,7 @@
  * Beginner-friendly bilingual User Guide & FAQ data for #panel-guide.
  * Adapts cleanly across 3 modes:
  * - local: full offline + BYOK AI workflow + local CLI & Agent Skill
- * - desktop: private local library + official email auth + jingji.cmd CLI & agent-skills/ (jingji-studio + jingji-curator)
+ * - desktop: offline private library + jingji.cmd CLI & agent-skills/ (jingji-studio + jingji-curator)
  * - online: public web library (zero API Key / Yir.ai / RunningHub / local port noise)
  */
 
@@ -21,7 +21,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             step: "01",
             title: "Use Immediately — Zero API Key Needed",
             desc: isDesktop
-              ? "After signing in with your official email, build your private prompt library, switch 25 layouts across all 4 subjects (12 Character + 5 Monster + 4 Scene + 4 Prop), mix Master Style Recipes & slots, and copy prompts directly into GPT Image, Nano Banana, Jimeng, or Kling."
+              ? "Open the app to build your private prompt library, switch 25 layouts across all 4 subjects (12 Character + 5 Monster + 4 Scene + 4 Prop), mix Master Style Recipes & slots, and copy prompts directly into GPT Image, Nano Banana, Jimeng, or Kling."
               : "Browse 1,800+ curated prompts, switch 25 layouts across all 4 subjects (12 Character + 5 Monster + 4 Scene + 4 Prop), mix 159 Master Style Recipes & slots, and copy prompts directly into GPT Image, Nano Banana, Jimeng, or Kling.",
           },
           {
@@ -199,7 +199,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
               : "Two dedicated Skills in skills/: skills/jingji-studio/SKILL.md (search, compose, render via npm run cli --) and skills/jingji-curator/SKILL.md (clean & curate local prompts/images, extract traits, distill recipes).",
             "Search & layout switching: jingji search / jingji show <id> --layout character-seven --download-image ./ref.webp / jingji layouts / jingji recipes list.",
             "Compose & render end-to-end: jingji compose [--recipe] [--layout] [--ai] and jingji generate --prompt-file ./p.txt --wait --out ./out.webp --publish --json.",
-            "Strict local security: loopback-only (127.0.0.1 / localhost), enforces desktop login authorization (AUTH_REQUIRED if signed out), and never prints raw API keys.",
+            "Strict local security: loopback-only (127.0.0.1 / localhost), and never prints raw API keys.",
           ],
           tip: "On Windows, always pass long Chinese prompts via --prompt-file <utf8.txt> and add --json for clean machine-readable output.",
           action: { type: "tab", target: "studio", label: "Open Prompt Studio" },
@@ -250,7 +250,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
                   id: "faq-cli-agent",
                   q: "How do I let Claude Code, Cursor, Codex, OpenClaw, or Antigravity call JingJi automatically?",
                   a: isDesktop
-                    ? "Keep 镜集.exe open and signed in, install the two skill folders inside agent-skills/ (jingji-studio for search/compose/render, jingji-curator for cleaning & curating local files; see agent-skills/使用说明.txt), and let your Agent call .\\jingji.cmd --json. Strictly loopback-only with zero raw key exposure."
+                    ? "Keep 镜集.exe running, install the two skill folders inside agent-skills/ (jingji-studio for search/compose/render, jingji-curator for cleaning & curating local files; see agent-skills/使用说明.txt), and let your Agent call .\\jingji.cmd --json. Strictly loopback-only with zero raw key exposure."
                     : "Keep the local server running, load skills/jingji-studio/SKILL.md (creation & rendering) and skills/jingji-curator/SKILL.md (curation & learning) into your Agent, and call npm run cli -- status --json (or node server/cli.mjs).",
                 },
               ]
@@ -270,7 +270,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
               ? "Can I still open my private library when temporarily offline?"
               : "The browser won't open or port 8787 is already in use — what should I do?",
             a: isDesktop
-              ? "Yes. Once signed in with your official email, Desktop Edition supports up to 72 hours of offline grace so your local private library remains accessible during temporary disconnections."
+              ? "Yes. Browse, compose, and export offline without an account or time limit. AI requests use your configured model service."
               : "Keep the startup terminal window open while using the app. If port 8787 is occupied by another program, run: node server/index.mjs --mode=local --port=8899 --open",
           },
         ]
@@ -283,7 +283,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           {
             id: "faq-online-invite",
             q: "How do I sign in on a new device?",
-            a: "Sign in on any device with a 6-digit email verification code (up to 2 concurrent devices per email).",
+            a: "Sign in on any device with a 6-digit email verification code.",
           },
           {
             id: "faq-online-how-use",
@@ -324,7 +324,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
           step: "01",
           title: "零配置也能立刻上手",
           desc: isDesktop
-            ? "官网邮箱登录后即可维护本地私有设定库、切换 25 套四主体版式（角色 12 + 怪物 5 + 场景 4 + 道具 4）、套用大师美学配方与 8/7/6 栏拼词，一键复制到即梦 / 可灵 / GPT / Nano Banana 出图。"
+            ? "打开工作台即可维护本地私有设定库、切换 25 套四主体版式（角色 12 + 怪物 5 + 场景 4 + 道具 4）、套用大师美学配方与 8/7/6 栏拼词，一键复制到即梦 / 可灵 / GPT / Nano Banana 出图。"
             : "无需填写任何 API Key：直接浏览 1,800+ 设定词条、切换 25 套四主体版式（角色 12 + 怪物 5 + 场景 4 + 道具 4）、套用 159 套大师配方与 8/7/6 栏拼词，一键复制到即梦 / 可灵 / GPT / Nano Banana 出图。",
         },
         {
@@ -503,7 +503,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             : "内置命令行与双专用技能：项目目录下可运行 npm run cli -- <命令> --json（或 node server/cli.mjs），并配套提供 skills/jingji-studio/SKILL.md（创作查库生图）与 skills/jingji-curator/SKILL.md（素材学习养库）。",
           "查私库与一键换版式：支持 jingji status / search / show <id> --layout character-seven --download-image / layouts / recipes list / parts list。",
           "自动拼词、润色与生图落盘：支持 jingji compose [--recipe] [--layout] [--ai]、jingji polish、jingji generate --prompt-file ./p.txt --wait --out ./out.webp --publish --json，以及 entry add / parts extract / recipe distill。",
-          "严格本机安全边界：CLI 仅允许连接本机回环地址（127.0.0.1），拒绝公网地址；桌面版仍受官网邮箱登录授权保护（未登录返回 AUTH_REQUIRED），且绝不输出明文 API Key。",
+          "严格本机安全边界：CLI 仅允许连接本机回环地址（127.0.0.1），拒绝公网地址，且绝不输出明文 API Key。",
         ],
         tip: "在 Windows 终端给 Agent 传长中文提示词时，建议始终使用 --prompt-file <UTF-8文件> + --json，彻底避免命令行引号转义与乱码问题。",
         action: { type: "tab", target: "studio", label: "前往提示词工作台" },
@@ -556,7 +556,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
                 id: "faq-cli-agent",
                 q: "怎样让 Claude Code / Cursor / Codex / OpenClaw / Antigravity 直接调用镜集自动拼词和生图？",
                 a: isDesktop
-                  ? "只需 3 步：① 打开「镜集.exe」并保持已登录状态；② 按 agent-skills/使用说明.txt 把「jingji-studio」（日常创作生图）和「jingji-curator」（素材学习养库）两个技能文件夹装入你的 AI Agent；③ 随后直接用自然语言对话，Agent 会自动按场景调用 .\\jingji.cmd 完成查库、拼词、批量生图落盘或清洗养库（仅限本机回环调用，绝不泄露明文 API Key）。"
+                  ? "只需 3 步：① 打开「镜集.exe」并保持运行；② 按 agent-skills/使用说明.txt 把「jingji-studio」（日常创作生图）和「jingji-curator」（素材学习养库）两个技能文件夹装入你的 AI Agent；③ 随后直接用自然语言对话，Agent 会自动按场景调用 .\\jingji.cmd 完成查库、拼词、批量生图落盘或清洗养库（仅限本机回环调用，绝不泄露明文 API Key）。"
                   : "只需保持本机镜集服务在线，将 skills/jingji-studio/SKILL.md（创作生图）和 skills/jingji-curator/SKILL.md（学习养库）加载进你的 AI Agent，即可通过 npm run cli -- <命令> --json（或 node server/cli.mjs）自动执行全套创作与养库闭环。",
               },
             ]
@@ -567,7 +567,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             ? "我的私有设定与 API Key 存在哪里？以后升级桌面版怎么保留数据？"
             : "关闭黑色启动窗口后数据会丢吗？以后升级新版怎么保留我的素材？",
           a: isDesktop
-            ? "您新建的私有词条、图片、收藏、自定义大师配方、已学习部件以及 AES-256 加密保存的个人 API Key 全部 100% 存放在「镜集.exe」同级的 data/ 文件夹内，绝不上传服务器。日后升级时只需保留原 data/ 目录，覆盖替换程序文件即可无损继承。"
+            ? "词条、图片、收藏和生成记录保存在这台电脑上。个人 API Key 在本机加密保存，镜集官网不收集。调用模型时会向相应服务发送认证信息和本次任务所需的内容。升级或换机前请关闭镜集，完整备份数据目录（含 .secret）。桌面版优先使用程序旁的 data，目录不可写时使用当前用户的本地应用数据目录。"
             : "不会丢失。你的所有设定词条、生成图、收藏、自定义大师配方、已学习部件以及 AES-256 加密保存的 API Key 全部存放在程序目录的 data/ 文件夹内。日常备份或换新版时，完整保留 data/ 目录即可无损继承全部数据。",
         },
         {
@@ -576,7 +576,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
             ? "偶发断网时还能打开我的本地私库吗？"
             : "浏览器打不开、或者提示 8787 端口被占用怎么办？",
           a: isDesktop
-            ? "可以。完成官网邮箱登录后，桌面版支持最长 72 小时离线宽限期，临时断网期间您的本地私有设定库仍可正常打开查阅与整理；恢复联网后自动续期。"
+            ? "可以。无需账号即可离线浏览、拼词和导出，没有使用时限。AI 功能需要连接你配置的模型服务。"
             : "使用期间请保持启动弹出的黑色命令行窗口不要关闭（可最小化）。如果 8787 端口被其它软件占用，可在程序目录打开终端运行：node server/index.mjs --mode=local --port=8899 --open 即可换端口启动。",
         },
       ]
@@ -589,7 +589,7 @@ export function getGuideContent({ locale = "zh", isLocal = true, isDesktop = fal
         {
           id: "faq-online-invite",
           q: "换新电脑或手机如何登录？",
-          a: "首次使用或更换设备时，输入邮箱收取 6 位数字验证码即可免密登录（同一邮箱最多支持 2 台设备同时在线）。",
+          a: "首次使用或更换设备时，输入邮箱收取 6 位数字验证码即可免密登录。",
         },
         {
           id: "faq-online-how-use",

@@ -26,8 +26,7 @@ function getArg(flag, fallback = "") {
   return fallback;
 }
 
-const authOrigin = getArg("--auth-origin", "https://jingji.creatplane.cn").trim().replace(/\/+$/, "");
-const officialSite = getArg("--official-site", authOrigin).trim().replace(/\/+$/, "");
+const officialSite = getArg("--official-site", getArg("--auth-origin", "https://jingji.creatplane.cn")).trim().replace(/\/+$/, "");
 const skipZip = process.argv.includes("--no-zip");
 const skipTauri = process.argv.includes("--skip-tauri");
 const allowHttp = process.argv.includes("--allow-http-dev");
@@ -79,30 +78,26 @@ function buildReadmeText() {
     "1. 请先将压缩包完整解压到任意本地目录（例如 D:\\镜集桌面版\\），切勿在压缩软件内直接双击运行。",
     "2. 双击文件夹内的「镜集.exe」即可启动独立桌面窗口（无需安装 Node.js，无黑框命令行）。",
     "   请确认压缩包来自你信任的发布者。",
-    "3. 在登录界面输入您的官网邮箱，点击获取 6 位验证码完成登录：",
-    `   - 官网地址：${officialSite}`,
-    "   - 首次验证成功后自动创建账号。更换电脑时使用同一邮箱登录。",
-    "   - 同一邮箱最多同时保持 2 台设备在线（官网与桌面端共享同一账号）。",
+    "3. 打开提示词工作台即可浏览本机设定、拼词、收藏与导出。",
     "",
     "二、数据存储与内置资产说明",
     "- 本软件为您的「本地私有设定库与 AI 批量生图工作台」。",
-    "- 您新建/导入的私有设定词条、本地图片、生成记录、自定义大师配方、配件词库以及您填写的个人 API Key（Yir.ai / RunningHub）均 100% 保存在程序同级 data\\ 文件夹内，绝不上传至服务器。",
+    "- 词库、收藏、图片与生成记录保存在本机。个人 API Key 在本机加密保存，镜集官网不收集。调用 AI 时，电脑使用 Key 向相应模型服务验证身份，并发送本次任务需要的提示词或参考图。",
+    "- 默认数据目录是程序同级的 data。该目录不可写时使用 %LOCALAPPDATA%\\JingJiPrompts\\data。备份时请关闭镜集，复制整个数据目录（含 .secret）。",
     "- 如需浏览持续更新的官方设定库，点击左侧栏底部「官网官方设定库 ↗」即可在浏览器中直达官网。",
-    "- 偶发无网环境下支持最长 72 小时离线宽限期，本地私库照常可用；恢复联网后自动续期。",
+    "- 离线使用本地功能没有时间限制。主动调用 AI 时会连接你配置的模型服务。",
     "",
     "三、AI Agent 与命令行调用（双专用技能 · 进阶功能）",
     "- 本软件内置命令行入口「jingji.cmd」（复用 jingji-core.exe，无需安装 Node.js，自动发现运行中的镜集端口），并在 agent-skills\\ 目录内提供 2 个面向桌面用户的独立 AI 技能：",
     "  1. agent-skills\\jingji-studio\\SKILL.md —— 日常创作与生图（检索私库、切换 12+5 多视图版面、套大师配方拼词/AI 润色、调用本机 API Key 批量生图落盘）。",
     "  2. agent-skills\\jingji-curator\\SKILL.md —— 素材学习与养库（把本机 TXT / Markdown / 参考图文文件夹交给 AI，自动清洗、去重、录入设定卡、拆解 8/7 栏配件词库，并去 IP 提炼大师风格配方）。",
     "- 详细安装与对话示例见：agent-skills\\使用说明.txt（支持 Claude Code、Cursor、Codex、OpenClaw、Antigravity）。",
-    "- 使用前需先打开「镜集.exe」完成官网邮箱登录；命令行仅限访问本机回环服务，绝不读取明文 API Key。",
+    "- 使用前请打开「镜集.exe」并保持运行；命令行仅限访问本机回环服务，绝不读取明文 API Key。",
     "- 快速测试：在软件目录打开终端运行 `jingji.cmd status --json` 或 `jingji.cmd --help`。",
     "",
     "四、日后升级如何保留数据",
     "- 升级新版桌面端时，只需保留原来的 data\\ 文件夹，覆盖替换「镜集.exe」、「jingji-core.exe」、「jingji.cmd」和「agent-skills\\」即可无损继承全部本地数据与配置。",
     "",
-    "五、联系与账号注销",
-    "- 如遇登录或账号注销问题，请联系所用登录网站的管理员。",
     "",
   ].join("\r\n");
 }
@@ -145,7 +140,7 @@ function buildAgentSkillsReadmeText() {
     "----------------------------------------------------------------",
     "一、1 分钟安装方法（通用所有主流 AI Agent）",
     "----------------------------------------------------------------",
-    "1. 先打开上级目录的「镜集.exe」并保持官网邮箱登录状态（无需记住端口，命令自动识别）。",
+    "1. 先打开上级目录的「镜集.exe」并保持运行（无需记住端口，命令自动识别）。",
     "2. 将本目录下的两个文件夹「jingji-studio」和「jingji-curator」直接复制到你所用工具的技能目录：",
     "   - Claude Code ：~/.claude/skills/ （或当前项目的 .claude/skills/）",
     "   - Codex       ：~/.codex/skills/  （或当前项目的 .codex/skills/）",
@@ -170,7 +165,6 @@ function buildAgentSkillsReadmeText() {
     "三、安全说明",
     "----------------------------------------------------------------",
     "- 全部命令通过本机 jingji.cmd 仅连接本机回环地址（127.0.0.1），绝不访问公网或泄露明文 API Key。",
-    "- 桌面端退出登录或被官网停用时，所有 CLI 调用自动拦截（AUTH_REQUIRED）。",
     "- 两个技能均不执行批量删库操作，保护你的私有资产安全。",
     "",
   ].join("\r\n");
@@ -196,7 +190,6 @@ function main() {
     console.log("=== [Step 2/4] Building Node 24 SEA core ===");
     const coreArgs = [
       path.join(ROOT, "scripts", "build-desktop-core.mjs"),
-      `--auth-origin=${authOrigin}`,
       `--official-site=${officialSite}`,
       `--out=${stageCoreExe}`,
     ];
@@ -277,7 +270,6 @@ function main() {
     console.log(`  发布目录      : ${syncedDir}`);
     console.log(`  桌面主程序    : 镜集.exe (${exeMb} MB, sha256=${sha256Short(stageTauriExe)}...)`);
     console.log(`  桌面核心引擎  : jingji-core.exe (${coreMb} MB, sha256=${sha256Short(stageCoreExe)}...)`);
-    console.log(`  锁定官网鉴权  : ${authOrigin}`);
     if (!skipZip && fs.existsSync(ZIP_PATH)) {
       const zipMb = (fs.statSync(ZIP_PATH).size / (1024 * 1024)).toFixed(2);
       console.log(`  分发压缩包    : ${ZIP_PATH} (${zipMb} MB)`);

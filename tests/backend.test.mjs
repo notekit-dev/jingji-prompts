@@ -904,7 +904,7 @@ test("local mode: /api/v1 catalog, multipart upload, parts/recipes, Site AI conf
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
-test("online mode: Email OTP registration, CSRF, max-2-device eviction, strict 403 admin gate", async () => {
+test("online mode: Email OTP registration, CSRF, multi-device member sessions, strict 403 admin gate", async () => {
   const dataDir = makeTempDir("jingji-v2-online-");
   const sentMails = [];
 
@@ -1040,7 +1040,7 @@ test("online mode: Email OTP registration, CSRF, max-2-device eviction, strict 4
       assert.equal(r.status, 403, `member must be 403-blocked on ${method} ${endpoint}`);
     }
 
-    // 8. Max 2 concurrent devices (Device 3 evicts Device 1)
+    // 8. Each regular member session stays active.
     app.store.db.prepare("UPDATE email_otps SET created_at = created_at - 120000 WHERE email = ?").run(buyerEmail);
     await reqJson(url, "/api/v1/account/email-otp/request", { method: "POST", body: { email: buyerEmail } });
     const dev2 = await reqJson(url, "/api/v1/account/email-otp/verify", {
@@ -1058,7 +1058,7 @@ test("online mode: Email OTP registration, CSRF, max-2-device eviction, strict 4
     assert.equal(dev3.status, 200);
 
     const s1 = await reqJson(url, "/api/v1/account/session", { cookie: buyerCookie1 });
-    assert.equal(s1.data.data.user, null, "Device 1 must be evicted");
+    assert.equal(s1.data.data.user.email, buyerEmail);
     const s2 = await reqJson(url, "/api/v1/account/session", { cookie: dev2.cookie });
     assert.ok(s2.data.data.user, "Device 2 should remain active");
     const s3 = await reqJson(url, "/api/v1/account/session", { cookie: dev3.cookie });
@@ -1299,30 +1299,11 @@ test("tasks API pagination (limit, offset, total, allTotal, hasActive) and serve
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
-test("desktop mode: online email OTP authentication, local private library isolation, 2-device eviction, admin ban, offline grace, and embedded assets", async () => {
-  const onlineDir = makeTempDir("jingji-v2-desk-online-");
-  const desktopDir = makeTempDir("jingji-v2-desk-local-");
-  const sentMails = [];
-
-  const onlineApp = await createApp({
-    mode: "online",
-    port: 0,
-    dataDir: onlineDir,
-    skipDotEnv: true,
-    adminEmails: "boss@example.com",
-    siteUrl: "https://official.example.cn",
-    maxSessionsPerUser: 2,
-    mailTransport: async (mail) => sentMails.push(mail),
-  });
-
-  let simulateOffline = false;
-  let desktopApp = null;
+test("desktop workspace works offline on first start and keeps existing private data", async () => {
+  const desktopDir = makeTempDir("jingji-offline-desktop-");
+  let desktopApp;
+  const requests = [];
   try {
-    const { url: onlineUrl } = await onlineApp.start();
-
-    // Admin issues a one-time invite code on the official online server
-
-    // Build an in-memory embedded assets bundle to verify SEA memory static serving too
     const sampleHtml = Buffer.from("<!doctype html><html><body>EMBEDDED_DESKTOP_OK</body></html>", "utf8");
     const sampleManifest = Buffer.from(
       JSON.stringify({ "/index.html": { offset: 0, length: sampleHtml.byteLength, mime: "text/html; charset=utf-8" } }),
@@ -1332,26 +1313,14 @@ test("desktop mode: online email OTP authentication, local private library isola
     lenPrefix.writeUInt32BE(sampleManifest.byteLength, 0);
     const embeddedBundle = Buffer.concat([lenPrefix, sampleManifest, sampleHtml]);
 
-    desktopApp = await createApp({
-      mode: "desktop",
-      port: 0,
-      dataDir: desktopDir,
-      skipDotEnv: true,
-      authServerUrl: onlineUrl,
-      officialSiteUrl: "https://official.example.cn",
-      desktopGraceMs: 60 * 1000,
-      desktopVerifyIntervalMs: 60 * 60 * 1000,
+    const settings = {
+      mode: "desktop", host: "0.0.0.0", port: 0, dataDir: desktopDir, skipDotEnv: true,
       embeddedAssetsBundle: embeddedBundle,
-      fetchImpl: async (target, init) => {
-        if (simulateOffline) {
-          throw new Error("ENOTFOUND offline");
-        }
-        return fetch(target, init);
-      },
-    });
+      fetchImpl: async url => { requests.push(String(url)); throw new Error("Offline"); },
+    };
+    desktopApp = await createApp(settings);
+    assert.equal(desktopApp.config.host, "127.0.0.1");
     const { url: desktopUrl } = await desktopApp.start();
-
-    // 1. Embedded assets served from RAM cleanly
     const htmlRes = await fetch(`${desktopUrl}/`);
     assert.equal(htmlRes.status, 200);
     assert.equal(await htmlRes.text(), "<!doctype html><html><body>EMBEDDED_DESKTOP_OK</body></html>");
@@ -1381,130 +1350,26 @@ test("desktop mode: online email OTP authentication, local private library isola
     assert.equal(badHost.status, 403);
     assert.equal(badHost.data.code, "FORBIDDEN_HOST");
 
-    // 3. Unauthenticated desktop blocks all local catalog/studio/tasks APIs with 401
-    const unauthSess = await reqJson(desktopUrl, "/api/v1/account/session");
-    assert.equal(unauthSess.status, 200);
-    assert.equal(unauthSess.data.data.mode, "desktop");
-    assert.equal(unauthSess.data.data.user, null);
-    assert.equal(unauthSess.data.data.officialSiteUrl, "https://official.example.cn");
-    assert.equal(unauthSess.data.data.capabilities.canManage, false);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/entries")).status, 401);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/facets")).status, 401);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/studio-config")).status, 401);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/tasks")).status, 401);
-
-    // 4. Desktop proxies email OTP request & invite activation to official online server
-    const otpReq = await reqJson(desktopUrl, "/api/v1/account/email-otp/request", {
-      method: "POST",
-      body: { email: "creator@example.com" },
-    });
-    assert.equal(otpReq.status, 200);
-    assert.equal(otpReq.data.data.needsInvite, false);
-    const code1 = sentMails.at(-1).code;
-
-    const loginRes = await reqJson(desktopUrl, "/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: "creator@example.com", code: code1 },
-    });
-    assert.equal(loginRes.status, 200);
-    assert.equal(loginRes.data.data.user.email, "creator@example.com");
-    assert.equal(loginRes.data.data.user.role, "member");
-    // "一码通吃": ordinary online member gets full local private workspace capabilities on desktop
-    assert.equal(loginRes.data.data.capabilities.canManage, true);
-    assert.equal(loginRes.data.data.capabilities.canGenerate, true);
-    assert.equal(loginRes.data.data.capabilities.canManageInvites, false);
-
-    // Encrypted session file persisted locally without leaking plaintext email
-    const sessFile = path.join(desktopDir, ".desktop-session");
-    assert.ok(fs.existsSync(sessFile));
-    const rawSessCipher = fs.readFileSync(sessFile, "utf8");
-    assert.ok(rawSessCipher.startsWith("v1:"));
-    assert.equal(rawSessCipher.includes("creator@example.com"), false);
-
-    // Online server records desktop device label
-    const onlineUsers = onlineApp.auth.listUsers(20);
-    const creatorRow = onlineUsers.find((u) => u.email === "creator@example.com");
-    assert.ok(creatorRow);
-    assert.equal(creatorRow.activeSessions, 1);
-
-    // 5. Private local library creation stays strictly on local desktop DB (never uploaded to online DB)
-    const createdLocal = await reqJson(desktopUrl, "/api/v1/prompts/admin/entries", {
-      method: "POST",
-      body: {
-        title: "桌面私有商业角色卡",
-        category: "character",
-        theme: "现代都市",
-        style: "真人写实",
-        prompt: "仅存于本地硬盘的私有商业设定提示词",
-      },
-    });
-    assert.equal(createdLocal.status, 201);
-    const localList = await reqJson(desktopUrl, "/api/v1/prompts/entries?q=%E6%A1%8C%E9%9D%A2%E7%A7%81%E6%9C%89");
-    assert.equal(localList.status, 200);
-    assert.equal(localList.data.data.total, 1);
-    const onlineList = onlineApp.store.listEntries({ q: "桌面私有" }, "1");
-    assert.equal(onlineList.total, 0, "Private desktop entries must never be uploaded to the official server");
-
-    // 6. Offline grace keeps local private library working when official server is temporarily unreachable
-    simulateOffline = true;
-    const offlineCheck = await reqJson(desktopUrl, "/api/v1/desktop/auth/recheck", { method: "POST" });
-    assert.equal(offlineCheck.status, 200);
-    assert.equal(offlineCheck.data.data.authenticated, true);
-    assert.equal(offlineCheck.data.data.desktopAuth.offline, true);
-    assert.ok(offlineCheck.data.data.desktopAuth.graceRemainingMs > 0);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/entries")).status, 200);
-    simulateOffline = false;
-
-    // 7. Max-2-device eviction on official online server automatically kicks out the desktop session
-    onlineApp.store.db.prepare("DELETE FROM email_otps").run();
-    await onlineApp.auth.sendOtp("creator@example.com");
-    onlineApp.auth.verifyOtpAndLogin({ email: "creator@example.com", code: sentMails.at(-1).code, userAgent: "Windows Chrome 2" });
-    onlineApp.store.db.prepare("DELETE FROM email_otps").run();
-    await onlineApp.auth.sendOtp("creator@example.com");
-    onlineApp.auth.verifyOtpAndLogin({ email: "creator@example.com", code: sentMails.at(-1).code, userAgent: "Windows Chrome 3" });
-
-    const evictedCheck = await reqJson(desktopUrl, "/api/v1/desktop/auth/recheck", { method: "POST" });
-    assert.equal(evictedCheck.status, 200);
-    assert.equal(evictedCheck.data.data.authenticated, false);
-    assert.equal(fs.existsSync(sessFile), false, "Evicted desktop session file must be cleared");
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/entries")).status, 401);
-
-    // 8. Re-login on desktop, then admin disables user on online server -> immediate desktop lock
-    onlineApp.store.db.prepare("DELETE FROM email_otps").run();
-    const otpReq2 = await reqJson(desktopUrl, "/api/v1/account/email-otp/request", {
-      method: "POST",
-      body: { email: "creator@example.com" },
-    });
-    assert.equal(otpReq2.status, 200);
-    assert.equal(otpReq2.data.data.needsInvite, false, "Returning activated user no longer needs invite code");
-    const loginRes2 = await reqJson(desktopUrl, "/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: "creator@example.com", code: sentMails.at(-1).code },
-    });
-    assert.equal(loginRes2.status, 200);
-
-    onlineApp.auth.setUserStatus(creatorRow.id, "disabled");
-    const bannedCheck = await reqJson(desktopUrl, "/api/v1/desktop/auth/recheck", { method: "POST" });
-    assert.equal(bannedCheck.status, 200);
-    assert.equal(bannedCheck.data.data.authenticated, false);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/entries")).status, 401);
-
-    // 9. Re-enable, login, and verify clean logout revokes session
-    onlineApp.auth.setUserStatus(creatorRow.id, "active");
-    onlineApp.store.db.prepare("DELETE FROM email_otps").run();
-    await reqJson(desktopUrl, "/api/v1/account/email-otp/request", { method: "POST", body: { email: "creator@example.com" } });
-    await reqJson(desktopUrl, "/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: "creator@example.com", code: sentMails.at(-1).code },
-    });
-    const logoutRes = await reqJson(desktopUrl, "/api/v1/account/logout", { method: "POST" });
-    assert.equal(logoutRes.status, 200);
-    assert.equal(fs.existsSync(sessFile), false);
-    assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/entries")).status, 401);
+    const session = await reqJson(desktopUrl, "/api/v1/account/session");
+    assert.equal(session.data.data.user.username, "local");
+    assert.equal(session.data.data.mode, "desktop");
+    assert.equal(session.data.data.capabilities.canManage, true);
+    for (const route of ["entries", "facets", "studio-config", "tasks"]) {
+      assert.equal((await reqJson(desktopUrl, "/api/v1/prompts/" + route)).status, 200);
+    }
+    const entry = desktopApp.store.createEntry({ title: "私库", category: "character", body: "私有提示词" });
+    const favorite = await reqJson(desktopUrl, `/api/v1/prompts/entries/${entry.id}/reactions/favorite`, { method: "PUT", body: { active: true } });
+    assert.equal(favorite.status, 200);
+    assert.equal(fs.existsSync(path.join(desktopDir, ".desktop-session")), false);
+    await desktopApp.close();
+    fs.writeFileSync(path.join(desktopDir, ".desktop-session"), "old-unusable-session");
+    desktopApp = await createApp(settings);
+    const { url } = await desktopApp.start();
+    const favorites = await reqJson(url, "/api/v1/prompts/entries?favorites=true");
+    assert.ok(favorites.data.data.items.some(item => item.id === entry.id));
+    assert.deepEqual(requests, []);
   } finally {
-    if (desktopApp) await desktopApp.close();
-    await onlineApp.close();
-    fs.rmSync(onlineDir, { recursive: true, force: true });
+    await desktopApp?.close();
     fs.rmSync(desktopDir, { recursive: true, force: true });
   }
 });
@@ -1815,25 +1680,23 @@ test("jingji CLI: loopback/auth guards, runtime.json discovery, compose, show la
     fs.rmSync(onlineDir, { recursive: true, force: true });
   }
 
-  // 4. Desktop mode unauthenticated -> CLI enforces AUTH_REQUIRED (never bypasses login)
+  // 4. Desktop CLI initializes without a website account
   const deskDir = makeTempDir("jingji-cli-desk-");
   const deskApp = await createApp({
     mode: "desktop",
     port: 0,
     dataDir: deskDir,
     skipDotEnv: true,
-    authServerUrl: "http://127.0.0.1:1",
   });
   try {
     const { url: deskUrl } = await deskApp.start();
     const deskStatus = await runCap(["status", "--url", deskUrl, "--json"]);
     assert.equal(deskStatus.code, 0);
-    assert.equal(deskStatus.json?.data?.authenticated, false);
-    assert.equal(deskStatus.json?.data?.ai, null);
+    assert.equal(deskStatus.json?.data?.authenticated, true);
+    assert.ok(deskStatus.json?.data?.ai);
 
     const deskSearch = await runCap(["search", "--url", deskUrl, "--json"]);
-    assert.equal(deskSearch.code, 2);
-    assert.equal(deskSearch.json?.code, "AUTH_REQUIRED");
+    assert.equal(deskSearch.code, 0);
   } finally {
     await deskApp.close();
     fs.rmSync(deskDir, { recursive: true, force: true });
@@ -4200,7 +4063,7 @@ test("online-only product intro assets, HTTP Range 206 streaming, contact sessio
   }
 });
 
-test("online mode: legacy trials, 10-image/1K & 20-AI quota, failure auto-refund, catalog/task isolation, 1-device cap & upgrade", async () => {
+test("legacy website accounts become members and only administrators can use site AI", async () => {
   const dataDir = makeTempDir("jingji-v2-trial-");
   const sentMails = [];
   const trace = {
@@ -4361,182 +4224,21 @@ test("online mode: legacy trials, 10-image/1K & 20-AI quota, failure auto-refund
     });
     assert.equal(tVer1.status, 200);
     const trialCookie1 = tVer1.cookie;
-    assert.equal(tVer1.data.data.user.role, "trial");
-    assert.equal(tVer1.data.data.capabilities.canGenerate, true);
+    assert.equal(tVer1.data.data.user.role, "member");
+    assert.equal(tVer1.data.data.capabilities.canGenerate, false);
     assert.equal(tVer1.data.data.capabilities.canManage, false);
-    assert.equal(tVer1.data.data.capabilities.isTrial, true);
-    assert.equal(tVer1.data.data.capabilities.guestPublicCatalogOnly, true);
-    assert.equal(tVer1.data.data.user.trialQuota.imageLimit, 2);
-    assert.equal(tVer1.data.data.user.trialQuota.imagesRemaining, 2);
-    assert.equal(tVer1.data.data.user.trialQuota.aiLimit, 2);
-    const trialUserId = tVer1.data.data.user.id;
-
-    // 4. Max-1-device eviction for trial user
-    app.store.db.prepare("UPDATE email_otps SET created_at = created_at - 120000 WHERE email = ?").run(trialEmail);
-    await reqJson(url, "/api/v1/account/email-otp/request", { method: "POST", body: { email: trialEmail } });
-    const tVer2 = await reqJson(url, "/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: trialEmail, code: sentMails.at(-1).code },
-    });
-    assert.equal(tVer2.status, 200);
-    const trialCookie = tVer2.cookie;
-    const trialCsrf = tVer2.data.data.csrf;
-    const evictedCheck = await reqJson(url, "/api/v1/account/session", { cookie: trialCookie1 });
-    assert.equal(evictedCheck.data.data.user, null, "Trial user device 1 must be evicted on device 2 login");
-
-    // 5. Catalog, Yir balance, and task isolation
-    const trialEntries = await reqJson(url, "/api/v1/prompts/entries", { cookie: trialCookie });
-    assert.equal(trialEntries.status, 200);
-    assert.ok(trialEntries.data.data.items.some((x) => x.id === publicEntry.id));
-    assert.ok(!trialEntries.data.data.items.some((x) => x.id === privateEntry.id), "Private entry must be hidden from trial user");
-
-    const privDetail = await reqJson(url, `/api/v1/prompts/entries/${encodeURIComponent(privateEntry.id)}`, {
-      cookie: trialCookie,
-    });
-    assert.ok(privDetail.status === 403 || privDetail.status === 404, `Expected 403/404 for private entry, got ${privDetail.status}`);
-
-    const balRes = await reqJson(url, "/api/v1/prompts/yir/balance", { cookie: trialCookie });
-    assert.equal(balRes.status, 403, "Trial user must not see admin Yir balance");
-
-    const trialTasksBefore = await reqJson(url, "/api/v1/prompts/tasks", { cookie: trialCookie });
-    assert.equal(trialTasksBefore.data.data.items.length, 0, "Trial user must not see admin tasks");
-
-    // 5b. Published Master Recipe preview media must be accessible (HTTP 200) to trial user
-    const recipeMedia = app.store.upsertMedia({
-      id: "med_trial_recipe_preview_01",
-      filename: "med_trial_recipe_preview_01.png",
-      thumbFilename: "med_trial_recipe_preview_01.png",
-      mime: "image/png",
-      sizeBytes: TINY_PNG.length,
-      sha256: "trial_recipe_preview_sha_01",
-      source: "upload",
-    });
-    fs.writeFileSync(path.join(dataDir, "media", "med_trial_recipe_preview_01.png"), TINY_PNG);
-    app.store.createRecipe({
-      subjectType: "character",
-      labelZh: "试用可见大师配方",
-      labelEn: "Trial Visible Recipe",
-      theme: "古风仙侠",
-      style: "半写实国漫",
-      status: "published",
-      previewImageId: recipeMedia.id,
-      previewImageIds: [recipeMedia.id],
-    });
-    const recipeImgRes = await fetch(`${url}/api/media/${recipeMedia.id}`, { headers: { Cookie: trialCookie } });
-    assert.equal(recipeImgRes.status, 200, "Trial user must be able to load published Master Recipe preview images");
-
-    // 6. Image generation: 4K requested -> forced to 1K; quota decrements; generated media accessible
-    const tImg1 = await reqJson(url, "/api/v1/prompts/tasks/image", {
-      method: "POST",
-      cookie: trialCookie,
-      csrf: trialCsrf,
-      body: {
-        idempotencyKey: "trial-img-1",
-        modelKey: "gpt-2",
-        items: [{ prompt: "试用体验测试角色设定图", aspectRatio: "1:1", resolution: "4K" }],
-        autoRun: true,
-      },
-    });
-    assert.equal(tImg1.status, 202);
-    assert.equal(tImg1.data.data.trialQuota.imagesUsed, 1);
-    assert.equal(tImg1.data.data.trialQuota.imagesRemaining, 1);
-    const tJob1 = await waitTaskDone(url, tImg1.data.data.jobs[0].id, trialCookie);
-    assert.equal(tJob1.status, "succeeded");
-    assert.equal(tJob1.params.resolution, "1K", "Trial image resolution must be locked to 1K");
-    const mediaUrl = tJob1.output?.image?.url;
-    assert.ok(mediaUrl);
-    const mediaRes = await fetch(`${url}${mediaUrl}`, { headers: { Cookie: trialCookie } });
-    assert.equal(mediaRes.status, 200, "Trial user must be able to view their own generated media");
-
-    // 7. Failed image task auto-refunds quota
-    trace.failNextImage = true;
-    const tImgFail = await reqJson(url, "/api/v1/prompts/tasks/image", {
-      method: "POST",
-      cookie: trialCookie,
-      csrf: trialCsrf,
-      body: {
-        idempotencyKey: "trial-img-fail",
-        modelKey: "gpt-2",
-        items: [{ prompt: "触发失败自动退还额度", aspectRatio: "1:1", resolution: "1K" }],
-        autoRun: true,
-      },
-    });
-    assert.equal(tImgFail.status, 202);
-    assert.equal(tImgFail.data.data.trialQuota.imagesRemaining, 0);
-    const failedJob = await waitTaskDone(url, tImgFail.data.data.jobs[0].id, trialCookie);
-    assert.equal(failedJob.status, "failed");
-    const afterRefundSess = await reqJson(url, "/api/v1/account/session", { cookie: trialCookie });
-    assert.equal(afterRefundSess.data.data.user.trialQuota.imagesRemaining, 1, "Failed image task must auto-refund 1 quota");
-
-    // 8. Exceeding remaining quota returns 403 TRIAL_QUOTA_EXCEEDED
-    const overQuota = await reqJson(url, "/api/v1/prompts/tasks/image", {
-      method: "POST",
-      cookie: trialCookie,
-      csrf: trialCsrf,
-      body: {
-        idempotencyKey: "trial-img-over",
-        modelKey: "gpt-2",
-        items: [
-          { prompt: "超额图1", aspectRatio: "1:1", resolution: "1K" },
-          { prompt: "超额图2", aspectRatio: "1:1", resolution: "1K" },
-        ],
-        autoRun: true,
-      },
-    });
-    assert.equal(overQuota.status, 403);
-    assert.equal(overQuota.data.code, "TRIAL_QUOTA_EXCEEDED");
-
-    // 9. AI polish quota & failure auto-refund
-    const tAi1 = await reqJson(url, "/api/v1/prompts/tasks/agent", {
-      method: "POST",
-      cookie: trialCookie,
-      csrf: trialCsrf,
-      body: { idempotencyKey: "trial-ai-1", mode: "agent_polish", prompt: "古风白衣剑客", autoRun: true },
-    });
-    assert.equal(tAi1.status, 202);
-    assert.equal(tAi1.data.data.trialQuota.aiUsed, 1);
-    const aiJob1 = await waitTaskDone(url, tAi1.data.data.jobs[0].id, trialCookie);
-    assert.equal(aiJob1.status, "succeeded", `Expected aiJob1 succeeded, got ${aiJob1.status}: ${aiJob1.errorMessage}`);
-
-    trace.failNextLlm = true;
-    const tAiFail = await reqJson(url, "/api/v1/prompts/tasks/agent", {
-      method: "POST",
-      cookie: trialCookie,
-      csrf: trialCsrf,
-      body: { idempotencyKey: "trial-ai-fail", mode: "agent_polish", prompt: "失败退还AI额度", autoRun: true },
-    });
-    assert.equal(tAiFail.status, 202);
-    const aiFailJob = await waitTaskDone(url, tAiFail.data.data.jobs[0].id, trialCookie);
-    trace.failNextLlm = false;
-    assert.equal(aiFailJob.status, "failed");
-    const afterAiRefund = await reqJson(url, "/api/v1/account/session", { cookie: trialCookie });
-    assert.equal(afterAiRefund.data.data.user.trialQuota.aiRemaining, 1, "Failed AI task must auto-refund 1 AI quota");
-
-    // 11. Admin extends trial by +24h
-    const beforeExp = afterAiRefund.data.data.user.expiresAt;
-    const extRes = await reqJson(url, `/api/v1/admin/users/${encodeURIComponent(trialUserId)}`, {
-      method: "PATCH",
-      cookie: adminCookie,
-      csrf: adminCsrf,
-      body: { action: "extend", extraHours: 24 },
-    });
-    assert.equal(extRes.status, 200);
-    assert.ok(extRes.data.data.user.expiresAt >= beforeExp + 23 * 3600 * 1000);
-
-    // After the trial expires the same account can sign in as a regular member.
-    app.store.db.prepare("UPDATE users SET expires_at = ? WHERE id = ?").run(Date.now() - 1000, trialUserId);
-    app.store.db.prepare("UPDATE email_otps SET created_at = created_at - 120000 WHERE email = ?").run(trialEmail);
-    await reqJson(url, "/api/v1/account/email-otp/request", { method: "POST", body: { email: trialEmail } });
-    const upgraded = await reqJson(url, "/api/v1/account/email-otp/verify", {
-      method: "POST",
-      body: { email: trialEmail, code: sentMails.at(-1).code },
-    });
-    assert.equal(upgraded.status, 200);
-    assert.equal(upgraded.data.data.user.role, "member");
-    assert.equal(upgraded.data.data.user.expiresAt, 0);
-    assert.equal(upgraded.data.data.capabilities.guestPublicCatalogOnly, false);
-    const fullEntriesAfter = await reqJson(url, "/api/v1/prompts/entries", { cookie: upgraded.cookie });
-    assert.ok(fullEntriesAfter.data.data.items.some((x) => x.id === privateEntry.id), "Upgraded member must see full catalog");
+    assert.equal(tVer1.data.data.user.trialQuota, undefined);
+    const member = { cookie: tVer1.cookie, csrf: tVer1.data.data.csrf };
+    const entries = await reqJson(url, "/api/v1/prompts/entries", member);
+    assert.ok(entries.data.data.items.some(x => x.id === privateEntry.id));
+    assert.equal((await reqJson(url, "/api/v1/prompts/tasks/image", { ...member, method: "POST", body: {} })).status, 403);
+    assert.equal((await reqJson(url, "/api/v1/prompts/admin/ai-config", { ...member, method: "PUT", body: {} })).status, 403);
+    for (const action of ["extend", "upgrade"]) {
+      const result = await reqJson(url, "/api/v1/admin/users/" + tVer1.data.data.user.id, {
+        method: "PATCH", cookie: adminCookie, csrf: adminCsrf, body: { action },
+      });
+      assert.equal(result.status, 400);
+    }
   } finally {
     await app.close();
     fs.rmSync(dataDir, { recursive: true, force: true });

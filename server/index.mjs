@@ -10,7 +10,7 @@ function parseCliArgs(argv) {
     else if (arg.startsWith("--port=")) out.port = Number(arg.slice(7));
     else if (arg.startsWith("--host=")) out.host = arg.slice(7);
     else if (arg.startsWith("--data-dir=")) out.dataDir = arg.slice(11);
-    else if (arg.startsWith("--auth-origin=")) out.authServerUrl = arg.slice(14);
+    else if (arg.startsWith("--official-site=")) out.officialSiteUrl = arg.slice(16);
   }
   return out;
 }
@@ -31,7 +31,7 @@ const app = await createApp({
   port: cli.port,
   host: cli.host,
   dataDir: cli.dataDir,
-  authServerUrl: cli.authServerUrl,
+  officialSiteUrl: cli.officialSiteUrl,
 });
 
 const info = await app.start();
@@ -48,7 +48,7 @@ const modeLabel =
   app.config.mode === "online"
     ? "线上模式（邮箱验证码登录）"
     : app.config.mode === "desktop"
-      ? `桌面客户端模式（本地私库 · 官网邮箱鉴权：${app.config.authServerUrl || "未配置"}）`
+      ? `桌面客户端模式（本地私库）`
       : "本地单机模式（免登录 · 数据全存本机）";
 console.log(`\n================================================`);
 console.log(`  ${app.config.siteName}`);

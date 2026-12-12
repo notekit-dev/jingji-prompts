@@ -2,26 +2,34 @@
 
 # 镜集 · JingJi Prompts
 
-**运行期零第三方依赖的本地 AI 角色 / 怪物 / 场景 / 道具四主体提示词设定库与多视图工作台**
+**在自己的电脑上整理角色、怪物、场景和道具设定，拼出提示词，制作多视图设定图。**
 
-*Zero-Dependency Local-First AI Prompt Asset Vault & Multiview Design Studio*
+*Local-first prompt library and multiview design studio*
 
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.13%20%7C%2024%20LTS-111111?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Runtime%20Deps-0-111111?style=flat-square)
 ![Database](https://img.shields.io/badge/Storage-node%3Asqlite%20(Built--in)-111111?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-111111?style=flat-square)
 
-[下载 Windows 版](https://github.com/notekit-dev/jingji-prompts/releases/latest) · [观看操作演示](https://jingji.creatplane.cn/assets/online/jingji-demo.mp4) · [使用教程](docs/01-先看使用教程.md) · [从源码启动](#启动本地工作台) · [镜集官网](https://jingji.creatplane.cn)
+[下载 Windows x64](https://github.com/notekit-dev/jingji-prompts/releases/latest/download/jingji-windows-x64.zip) · [观看操作演示](#工作台操作演示) · [使用教程](docs/01-先看使用教程.md) · [从源码启动](#启动本地工作台) · [镜集官网](https://jingji.creatplane.cn)
 
 </div>
 
 ---
 
-第一次使用镜集，可以下载 Windows 程序包 `jingji-windows-x64.zip`，完整解压，双击 **镜集.exe**。输入邮箱和 6 位验证码即可登录。浏览示例、拼词和复制提示词都可以直接用。调用 AI 服务时，再填写自己的 API Key。
+| 使用方式 | 第一步 |
+| --- | --- |
+| Windows 桌面版 | 下载上方 ZIP，完整解压，双击 **镜集.exe**。首次打开即可使用，也可以一直离线拼词。 |
+| 源码本地版 | 安装 Node.js 后运行 `npm start`。[从源码启动](#启动本地工作台) |
+| 镜集官网 | 浏览公开设定，邮箱登录后可查完整词库、收藏和手动拼词。[打开官网](https://jingji.creatplane.cn) |
 
-[![镜集工作台操作演示，点击观看](public/assets/online/jingji-demo-poster.webp)](https://jingji.creatplane.cn/assets/online/jingji-demo.mp4)
+本地版可以选填自己的文本和生图 Key。镜集官网不收集这些 Key。[API Key 与本地数据](#api-key-与本地数据)
 
-视频约 1 分 21 秒，演示如何选多视图版式、锁定发型与服装、复制提示词，以及从成图提取配件和风格配方。画面录自早期版本，当前界面的操作步骤见[使用教程](docs/01-先看使用教程.md)。
+## 工作台操作演示
+
+https://github.com/user-attachments/assets/b4404ec9-f72c-4402-956d-770a3e4dc0cc
+
+视频约 1 分 22 秒，演示如何选多视图版式、锁定发型与服装、复制提示词，以及从成图提取配件和风格配方。画面录自早期版本，当前界面的操作步骤见[使用教程](docs/01-先看使用教程.md)。[单独打开视频](https://jingji.creatplane.cn/assets/online/jingji-demo.mp4)。
 
 ---
 
@@ -52,7 +60,17 @@
 
 ---
 
-## 核心功能一览
+## 工作台能做什么
+
+| 我想做什么 | 在镜集里的操作 |
+| --- | --- |
+| 整理一套角色设定 | 把提示词和参考图一起收进设定库，按题材、画风或版式筛选。 |
+| 给同一角色换装 | 在工作台锁定发型或服装，选版式，拼出多组候选提示词。 |
+| 把一张成图的风格用到下一张 | 配好自己的模型 Key 后，从成图拆出配件，或提炼可复用的风格配方。 |
+| 把设定交给别人 | 多选设定卡，导出带提示词、原图和离线预览页的 ZIP。 |
+
+<details>
+<summary>展开完整功能和版式说明</summary>
 
 - **四主体设定资产库**：覆盖 **角色 / 怪物异兽 / 场景 / 道具 / 短片样式 / 音色**，内置双规格 WebP 媒体管理（列表轻量缩略图 + 详情高清原图）、页内全屏缩放查看器（鼠标指针锚点缩放 10%–800%、拖拽平移与可交互鸟瞰图）、一键多选打包标准 UTF-8 ZIP（含提示词清单 + 离线 HTML 图文预览 + 编号原图）。
 - **提示词工作台（`01–06` 渐进式分区流程）**：
@@ -65,37 +83,21 @@
 - **纯 AI 拆解与五步视觉蒸馏**：一键从成品设定卡或生成结果拆解通用配件入库（支持按来源设定卡分组管理），或通过五步蒸馏流程（接入视觉模型时自动视觉校色与材质核验）去 IP 提炼可复用的「大师美学配方」。
 - **内置本地 CLI 与 AI Agent 技能**：通过 `node server/cli.mjs` 自动发现本机回环服务端口，配合 `skills/jingji-studio` 与 `skills/jingji-curator` 技能文件，支持外部 AI Agent 自动化查库、拼词、批量出图与素材归档。
 
+</details>
+
 ---
+
+## API Key 与本地数据
+
+**镜集官网不收集本地版的个人 API Key。** Windows 版和源码本地版都可以在「站点 AI 设置」填写自己的文本和生图 Key。程序用 AES-256-GCM 加密后存入本机的 `data/jingji.sqlite`。验证 Key、查询模型或余额、生成内容时，本机会使用对应的 Key 直接向模型服务验证身份。生成请求会附上本次使用的提示词或参考图。
+
+词库、图片、收藏和生成记录也保存在本机。换电脑时先关闭镜集，再备份整个 `data` 文件夹，包括保存加密密钥的 `.secret`。备份请自己保管。
 
 ## 工程与架构亮点
 
-```mermaid
-flowchart LR
-  subgraph UI["原生 ES Module 前端 (零框架零构建)"]
-    SHARED["public/shared/<br/>continuity.js + theme + i18n + api-client"]
-    STUDIO["public/main.js + studio-logic.js<br/>01-06 工作台 + Keyed DOM 局部复用"]
-    VIEWER["public/image-viewer.js<br/>页内全屏锚点缩放 + 鸟瞰图"]
-    DATA["public/data/<br/>25 版式 + 36 情绪 + 审美风味 + 配件池"]
-  end
+![镜集工作台与本地存储、官网和模型服务的关系](docs/architecture.svg)
 
-  subgraph Core["零第三方运行期依赖后端 (Node.js >= 22.13)"]
-    HTTP["server/app.mjs<br/>原生 HTTP 静态资源 + REST API"]
-    DB["server/db.mjs<br/>node:sqlite 本地数据层"]
-    MEDIA["server/media.mjs<br/>SHA-256 去重 + 双规格媒体"]
-    AI["server/ai.mjs<br/>多模型网关编排 + 合集企划 + 视觉蒸馏"]
-    ZIP["server/zip-writer.mjs<br/>纯手工 UTF-8 ZIP 打包器"]
-    CLI["server/cli-core.mjs<br/>回环安全 CLI + runtime.json 自动发现"]
-  end
-
-  UI <--> HTTP
-  HTTP --> DB
-  HTTP --> MEDIA
-  HTTP --> AI
-  HTTP --> ZIP
-  CLI <--> HTTP
-  DB --> SQLITE[("data/jingji.sqlite<br/>AES-256-GCM 密钥库")]
-  MEDIA --> DISK[("data/media/<br/>原图 + 缩略图")]
-```
+工作台在本机读取词库和图片。浏览、拼词、收藏、导出都可以离线完成。打开官网时在浏览器中使用邮箱账号；在工作台发起 AI 请求时，提示词或参考图直接发往用户配置的模型服务。
 
 | 维度 | 实现亮点 |
 | :--- | :--- |
@@ -136,25 +138,25 @@ node server/index.mjs --port=8899 --data-dir=./my-data --open
 
 1. 复制 `.env.example` 为 `.env`。填写 `SITE_URL`、`SUPPORT_EMAIL` 和自己的 `ADMIN_EMAILS`。
 2. 配置 `RESEND_API_KEY` 和已验证的 `RESEND_FROM`，或填写 SMTP 配置。生产站点使用 HTTPS 反向代理，设置 `COOKIE_SECURE=1`、`DEV_LOG_OTP=0`。
-3. 运行 `npm run start:online`。访客可浏览站点公开的设定。任何人首次通过 6 位邮箱验证码验证后即可成为普通成员，收藏和访问完整库。普通成员使用站点 AI 服务的权限由服务端控制。
+3. 运行 `npm run start:online`。访客可浏览站点公开的设定。任何人首次通过 6 位邮箱验证码验证后即可成为普通成员，收藏和访问完整库。官网仅管理员可以配置和调用站点 AI。普通成员可在多台设备同时登录。
 
 源码联调时，可以在另一个终端启动桌面模式。两个服务使用不同的端口和数据目录。
 
 ```bash
-npm run start:desktop -- --port=8788 --data-dir=./data-desktop --auth-origin=http://127.0.0.1:8787
+npm run start:desktop -- --port=8788 --data-dir=./data-desktop
 ```
 
 ## Windows 桌面发行包
 
-官方发行包使用 [镜集官网](https://jingji.creatplane.cn) 的邮箱登录服务。
+桌面版首次启动即可使用。浏览、拼词、收藏和导出均可长期离线运行。
 
-下载 Releases 中的 **jingji-windows-x64.zip**，完整解压后双击 **镜集.exe**。首次使用需要联网，通过打包时指定网站的邮箱验证码登录。验证后可离线使用最多 72 小时，超过宽限期需联网重新验证。普通用户无需安装 Node.js 和 Rust。
+下载 Releases 中的 **jingji-windows-x64.zip**，完整解压后双击 **镜集.exe**。普通用户无需安装 Node.js 和 Rust。
 
-自行打包需要 Windows x64、Node.js 24、Rust stable 的 MSVC x64 工具链、Visual Studio C++ 构建工具及 Windows SDK。运行桌面窗口需要 WebView2 Runtime。在项目根目录运行下列命令，将域名换成自己的登录网站。
+自行打包需要 Windows x64、Node.js 24、Rust stable 的 MSVC x64 工具链、Visual Studio C++ 构建工具及 Windows SDK。运行桌面窗口需要 WebView2 Runtime。在项目根目录运行下列命令。
 
 ```powershell
 npm ci --prefix tools/desktop-builder
-npm run build:desktop -- --auth-origin=https://prompts.example.org
+npm run build:desktop --
 ```
 
 发行文件位于 `dist/desktop-release/镜集桌面版-win-x64.zip`。构建脚本只打包程序、内置界面资源、CLI、Agent 技能和许可文件。登录网站的数据库、发信配置和用户工作台数据独立存放。发布时可将 ZIP 附在对应源码版本的 Release 下。
@@ -165,7 +167,7 @@ npm run build:desktop -- --auth-origin=https://prompts.example.org
 
 | 手上的文件 | 用法 |
 | --- | --- |
-| GitHub Release 里的 `jingji-windows-x64.zip` | 完整解压，双击 `镜集.exe`，输入邮箱验证码登录。 |
+| GitHub Release 里的 `jingji-windows-x64.zip` | 完整解压，双击 `镜集.exe`。 |
 | 已取得独立素材包 | 关闭镜集，把解压出来的素材包文件夹放在桌面版文件夹旁边，双击「合并导入到镜集桌面版.bat」。重复导入会跳过已有设定。 |
 | 源码工作台和独立素材包 | 关闭工作台，在源码根目录运行 `npm run import:catalog -- "解压出来的素材包文件夹路径"`。 |
 
@@ -220,6 +222,10 @@ npm test
 ```
 
 ---
+
+## 问题反馈
+
+遇到问题或有功能建议，可以先搜索已有记录，再附上镜集版本、操作步骤和截图。提交截图前请遮住个人信息和 API Key。[查看或提交 GitHub Issue](https://github.com/notekit-dev/jingji-prompts/issues)
 
 ## 开源协议
 

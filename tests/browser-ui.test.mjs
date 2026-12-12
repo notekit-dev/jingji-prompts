@@ -1565,6 +1565,7 @@ test("browser UI: online mode dual-shell (topbar + 4-col free footer, email OTP,
     assert.equal(adminUi.inviteHiddenForAdmin, true, "Admin must NOT be asked for an invite code");
     assert.equal(adminUi.tasksTabVisible, true);
     assert.equal(adminUi.adminTabVisible, true);
+    assert.equal(await browser.evalJs("return !!document.querySelector('#trial-status-banner, .btn-usr-extend, .btn-usr-upgrade')"), false);
     assert.ok(adminUi.usersVisible);
 
     // 4. Narrow viewport 720x520 overflow check in online mode
@@ -2337,171 +2338,36 @@ test("local mode UI: fullscreen in-page image viewer with minimap replaces new-t
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
-test("browser UI: desktop mode official email OTP login gate, private workspace unlock, official link, continuity & logout", async () => {
-  const onlineDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-desk-online-"));
-  const desktopDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-desk-local-"));
-  const sentMails = [];
-
-  const onlineApp = await createApp({
-    mode: "online",
-    port: 0,
-    dataDir: onlineDir,
-    skipDotEnv: true,
-    adminEmails: "boss@example.com",
-    siteUrl: "https://official.example.cn",
-    mailTransport: async (mail) => sentMails.push(mail),
-  });
-
-  let desktopApp = null;
-  let browser = null;
+test("desktop UI starts directly in the private workspace on wide and narrow screens", async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-offline-"));
+  const app = await createApp({ mode: "desktop", dataDir, port: 0, skipDotEnv: true, officialSiteUrl: "https://official.example.cn" });
+  const browser = await launchBrowserSession();
   try {
-    const { url: onlineUrl } = await onlineApp.start();
-
-    desktopApp = await createApp({
-      mode: "desktop",
-      port: 0,
-      dataDir: desktopDir,
-      skipDotEnv: true,
-      authServerUrl: onlineUrl,
-      officialSiteUrl: "https://official.example.cn",
-    });
-    const { url: desktopUrl } = await desktopApp.start();
-
-    browser = await launchBrowserSession();
-    await browser.setViewport(1280, 790);
-    await browser.navigate(desktopUrl);
-
-    // 1. Desktop login gate blocks workspace before login, shows official link & desktop privacy policy
-    const gateState = await browser.evalJs(`
-      const gate = document.querySelector('#desktop-auth-gate');
-      const officialLink = document.querySelector('#desktop-gate-official-link');
-      const catalogCards = document.querySelectorAll('#catalog-grid .entry-card').length;
-      document.querySelector('#desktop-auth-gate [data-info-doc="privacy"]').click();
-      await new Promise(r => setTimeout(r, 80));
-      const privacyOpen = document.querySelector('#modal-info').open;
-      const privacyText = document.querySelector('#info-modal-body').textContent;
-      document.querySelector('#modal-info').close();
-      return {
-        gateVisible: !gate.hidden,
-        officialHref: officialLink.getAttribute('href'),
-        officialHidden: officialLink.hidden,
-        catalogCards,
-        privacyOpen,
-        privacyMentionsLocalData: privacyText.includes('data/'),
-      };
-    `);
-    assert.equal(gateState.gateVisible, true);
-    assert.equal(gateState.officialHidden, false);
-    assert.equal(gateState.officialHref, "https://official.example.cn");
-    assert.equal(gateState.catalogCards, 0, "No local entries should render before official email login");
-    assert.equal(gateState.privacyOpen, true);
-    assert.equal(gateState.privacyMentionsLocalData, true);
-
-    // 2. Request OTP from desktop gate
-    await browser.evalJs(`
-      const input = document.querySelector('#desktop-otp-email');
-      input.value = 'deskuser@example.com';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('#btn-desktop-send-otp').click();
-      for (let i = 0; i < 40; i++) {
-        if (!document.querySelector('#form-desktop-otp-verify').hidden) break;
-        await new Promise(r => setTimeout(r, 50));
-      }
-    `);
-    assert.ok(sentMails.length >= 1, "Online server must send OTP mail for desktop login");
-    const otpCode = sentMails.at(-1).code;
-
-    // 3. Complete 6-box email OTP and verify private workspace unlocks cleanly
-    const unlocked = await browser.evalJs(`
-      const code = ${JSON.stringify(otpCode)};
-      const boxes = Array.from(document.querySelectorAll('.desktop-otp-digit'));
-      boxes.forEach((b, i) => {
-        b.value = code[i];
-        b.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      document.querySelector('#btn-desktop-verify-otp').click();
-      for (let i = 0; i < 60; i++) {
-        if (document.querySelector('#desktop-auth-gate').hidden && document.querySelectorAll('#catalog-grid .entry-card').length > 0) break;
-        await new Promise(r => setTimeout(r, 80));
-      }
-      const sideOfficial = document.querySelector('#btn-desktop-official-site');
-      const accCard = document.querySelector('#desktop-account-card');
-      const accPop = document.querySelector('#local-account-popover');
-      const emailText = document.querySelector('#desktop-account-email').textContent.trim();
-      const statusText = document.querySelector('#desktop-account-status').textContent.trim();
-      const firstCardRef = document.querySelector('#catalog-grid .entry-card');
-      window.scrollTo(0, 140);
-      const scrollBefore = window.scrollY;
-      // Click compact avatar bar to open upward popover, verify bounds, then trigger Recheck
-      accCard.click();
-      await new Promise(r => setTimeout(r, 60));
-      const popOpen = !accPop.hidden;
-      const popRect = accPop.getBoundingClientRect();
-      const popInBounds = popRect.top >= 0 && popRect.left >= 0 && popRect.bottom <= 791 && popRect.right <= 1281;
-      document.querySelector('#btn-desktop-recheck').click();
-      await new Promise(r => setTimeout(r, 200));
-      const popClosedAfterRecheck = accPop.hidden;
-      const sameCardIdentity = document.querySelector('#catalog-grid .entry-card') === firstCardRef;
-      const scrollAfter = window.scrollY;
-      return {
-        gateHidden: document.querySelector('#desktop-auth-gate').hidden,
-        cardsCount: document.querySelectorAll('#catalog-grid .entry-card').length,
-        sideOfficialVisible: !sideOfficial.hidden,
-        sideOfficialHref: sideOfficial.getAttribute('href'),
-        accCardVisible: !accCard.hidden,
-        popOpen,
-        popInBounds,
-        popClosedAfterRecheck,
-        emailText,
-        statusText,
-        sameCardIdentity,
-        scrollPreserved: Math.abs(scrollAfter - scrollBefore) <= 2,
-        overflowDesktop: document.documentElement.scrollWidth > document.documentElement.clientWidth + 2,
-      };
-    `);
-    assert.equal(unlocked.gateHidden, true);
-    assert.ok(unlocked.cardsCount >= 4);
-    assert.equal(unlocked.sideOfficialVisible, true);
-    assert.equal(unlocked.sideOfficialHref, "https://official.example.cn");
-    assert.equal(unlocked.accCardVisible, true);
-    assert.equal(unlocked.popOpen, true, "Clicking compact avatar bar must open drop-up account popover");
-    assert.equal(unlocked.popInBounds, true, "Drop-up account popover must stay inside viewport bounds");
-    assert.equal(unlocked.popClosedAfterRecheck, true, "Rechecking license must close drop-up popover cleanly");
-    assert.equal(unlocked.emailText, "deskuser@example.com");
-    assert.ok(unlocked.statusText.length > 0);
-    assert.equal(unlocked.sameCardIdentity, true, "Rechecking account must preserve catalog DOM node identity");
-    assert.equal(unlocked.scrollPreserved, true, "Rechecking account must preserve scroll position");
-    assert.equal(unlocked.overflowDesktop, false);
-
-    // 4. Narrow 720x520 viewport check + open popover & logout cleanly returns to login gate
-    await browser.setViewport(720, 520);
-    const afterLogout = await browser.evalJs(`
-      const overflowNarrow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-      document.querySelector('#desktop-account-card').click();
-      await new Promise(r => setTimeout(r, 50));
-      document.querySelector('#btn-desktop-logout').click();
-      for (let i = 0; i < 40; i++) {
-        if (!document.querySelector('#desktop-auth-gate').hidden) break;
-        await new Promise(r => setTimeout(r, 60));
-      }
-      return {
-        overflowNarrow,
-        gateVisibleAgain: !document.querySelector('#desktop-auth-gate').hidden,
-        accCardHiddenAgain: document.querySelector('#desktop-account-card').hidden,
-      };
-    `);
-    assert.equal(afterLogout.overflowNarrow, false);
-    assert.equal(afterLogout.gateVisibleAgain, true);
-    assert.equal(afterLogout.accCardHiddenAgain, true);
-
+    const { url } = await app.start();
+    for (const width of [1280, 720]) {
+      await browser.setViewport(width, 790);
+      await browser.navigate(url + "/?width=" + width);
+      const result = await browser.evalJs(`
+        for (let i = 0; i < 60 && !document.querySelector('#catalog-grid .entry-card'); i++) {
+          await new Promise(r => setTimeout(r, 50));
+        }
+        return {
+          local: document.documentElement.dataset.shell,
+          cards: document.querySelectorAll('#catalog-grid .entry-card').length,
+          gate: Boolean(document.querySelector('#desktop-auth-gate, #btn-desktop-recheck')),
+          official: document.querySelector('#btn-desktop-official-site').href
+        };
+      `);
+      assert.equal(result.local, "local");
+      assert.ok(result.cards > 0);
+      assert.equal(result.gate, false);
+      assert.equal(result.official, "https://official.example.cn/");
+    }
     assert.deepEqual(browser.pageErrors, []);
-    assert.deepEqual(browser.consoleErrors, []);
   } finally {
-    if (browser) await browser.close();
-    if (desktopApp) await desktopApp.close();
-    await onlineApp.close();
-    fs.rmSync(onlineDir, { recursive: true, force: true });
-    fs.rmSync(desktopDir, { recursive: true, force: true });
+    await browser.close();
+    await app.close();
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
@@ -5234,10 +5100,10 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
       const faqCount = document.querySelectorAll('#panel-intro .intro-faq-list details').length;
       const introContactCtaCount = document.querySelectorAll('#panel-intro [data-open-contact], #panel-intro .intro-cta-card').length;
 
-      document.querySelector('#intro-chapter-list [data-intro-seek="24.6"]').click();
+      document.querySelector('#intro-chapter-list [data-intro-seek="25.6"]').click();
       await new Promise((r) => setTimeout(r, 120));
       const sameVideoRef = document.querySelector('#intro-demo-video') === videoRef;
-      const ch25Active = document.querySelector('#intro-chapter-list [data-intro-seek="24.6"]')?.getAttribute('aria-current') === 'true';
+      const ch26Active = document.querySelector('#intro-chapter-list [data-intro-seek="25.6"]')?.getAttribute('aria-current') === 'true';
       const ch0Active = document.querySelector('#intro-chapter-list [data-intro-seek="0"]')?.getAttribute('aria-current');
 
       const overflowDesktop = document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
@@ -5258,7 +5124,7 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
         faqCount,
         introContactCtaCount,
         sameVideoRef,
-        ch25Active,
+        ch26Active,
         ch0Active,
         overflowDesktop,
       };
@@ -5272,14 +5138,14 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
     assert.equal(desktopCheck.contactRemoved, true);
     assert.equal(desktopCheck.guestWatchDemoVisible, true);
     assert.equal(desktopCheck.introPanelVisible, true);
-    assert.equal(desktopCheck.videoSrc, "/assets/online/jingji-demo.mp4");
-    assert.equal(desktopCheck.videoPoster, "/assets/online/jingji-demo-poster.webp");
+    assert.equal(desktopCheck.videoSrc, "/assets/online/jingji-demo.mp4?v=2");
+    assert.equal(desktopCheck.videoPoster, "/assets/online/jingji-demo-poster.webp?v=2");
     assert.equal(desktopCheck.chapterCount, 6);
     assert.equal(desktopCheck.featureCount, 5);
     assert.equal(desktopCheck.faqCount, 4);
     assert.equal(desktopCheck.introContactCtaCount, 0, "Product intro must not link to the removed contact modal");
     assert.equal(desktopCheck.sameVideoRef, true, "Chapter seek must preserve <video> DOM identity");
-    assert.equal(desktopCheck.ch25Active, true);
+    assert.equal(desktopCheck.ch26Active, true);
     assert.equal(desktopCheck.ch0Active, null);
     assert.equal(desktopCheck.overflowDesktop, false);
 
@@ -5329,231 +5195,7 @@ test("browser UI (1280x790 & 720x520): online Product Intro tab, 6-chapter video
   }
 });
 
-test("browser UI (1280x790 & 720x520): existing trial accounts, trial banner, 1K lock, quota decrement & admin upgrade", async () => {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-trial-"));
-  const sentMails = [];
-  const tinyPngBuf = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-    "base64"
-  );
-  const mockFetch = async (url) => {
-    const target = String(url);
-    if (target.endsWith("/images/generations")) {
-      return new Response(
-        JSON.stringify({
-          id: "yir_job_ui_01",
-          status: "succeeded",
-          result: { files: [{ url: "https://gateway.yir.ai/v1/files/f_ui/content" }] },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
-    }
-    if (target.endsWith("/jobs/yir_job_ui_01")) {
-      return new Response(
-        JSON.stringify({
-          id: "yir_job_ui_01",
-          status: "succeeded",
-          result: { files: [{ url: "https://gateway.yir.ai/v1/files/f_ui/content" }] },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      );
-    }
-    if (target.endsWith("/files/f_ui/content")) {
-      return new Response(tinyPngBuf, { status: 200, headers: { "Content-Type": "image/png" } });
-    }
-    return new Response("Not Found", { status: 404 });
-  };
 
-  const app = await createApp({
-    mode: "online",
-    port: 0,
-    dataDir,
-    skipDotEnv: true,
-    adminEmails: "admin@trial-ui.cn",
-    fetchImpl: mockFetch,
-    mailTransport: async (mail) => {
-      sentMails.push(mail);
-    },
-  });
-  let browser = null;
-
-  try {
-    const { url } = await app.start();
-    browser = await launchBrowserSession();
-
-    await browser.setViewport(1280, 790);
-    await browser.navigate(url);
-
-    // 1. Admin logs in via UI OTP
-    await browser.evalJs(`
-      document.querySelector('#btn-guest-open-auth').click();
-      const emailInput = document.querySelector('#otp-email');
-      emailInput.value = 'admin@trial-ui.cn';
-      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('#btn-send-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 250));
-    const adminOtp = sentMails.at(-1)?.code || "";
-    assert.equal(adminOtp.length, 6);
-
-    await browser.evalJs(`
-      const code = ${JSON.stringify(adminOtp)};
-      const boxes = Array.from(document.querySelectorAll('.otp-digit-box'));
-      boxes.forEach((b, i) => {
-        b.value = code[i] || '';
-        b.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      document.querySelector('#btn-verify-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 350));
-
-    // Configure Yir and seed an existing trial account
-    await browser.evalJs(`
-      const sess = await (await fetch('/api/v1/account/session')).json();
-      await fetch('/api/v1/prompts/admin/ai-config', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': sess.data.csrf },
-        body: JSON.stringify({ yirApiKey: 'sk-ui-trial-key', yirBaseUrl: 'https://gateway.yir.ai/v1', chatModel: 'gpt-4.1-mini' })
-      });
-
-      await fetch('/api/v1/account/logout', { method: 'POST', headers: { 'X-CSRF-Token': sess.data.csrf } });
-    `);
-    app.store.db.prepare(`INSERT INTO users(email, role, created_at, expires_at, trial_image_limit, trial_ai_limit)
-                          VALUES (?, 'trial', ?, ?, ?, ?)`).run("buyer@trial-ui.cn", Date.now(), Date.now() + 72 * 3600000, 10, 20);
-
-    // 2. Existing trial user signs in with email OTP
-    await browser.navigate(url);
-    await browser.evalJs(`
-      document.querySelector('#btn-guest-open-auth').click();
-      const emailInput = document.querySelector('#otp-email');
-      emailInput.value = 'buyer@trial-ui.cn';
-      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('#btn-send-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 250));
-    const trialOtp = sentMails.at(-1)?.code || "";
-    assert.equal(trialOtp.length, 6);
-
-    await browser.evalJs(`
-      const code = ${JSON.stringify(trialOtp)};
-
-      const boxes = Array.from(document.querySelectorAll('.otp-digit-box'));
-      boxes.forEach((b, i) => {
-        b.value = code[i] || '';
-        b.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      document.querySelector('#btn-verify-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 450));
-
-    // 3. Verify trial banner, Studio 1K lock, quota text, hidden Yir balance, and live quota decrement
-    const trialUi = await browser.evalJs(`
-      const banner = document.querySelector('#trial-status-banner');
-      const bannerVisible = Boolean(banner && !banner.hidden);
-      const bannerBefore = document.querySelector('#trial-status-text')?.textContent || '';
-      const yirBarHidden = Boolean(document.querySelector('#local-yir-balance-bar')?.hidden);
-
-      document.querySelector('[data-tab="studio"]').click();
-      await new Promise((r) => setTimeout(r, 250));
-
-      const resOpts = Array.from(document.querySelectorAll('#gen-resolution option')).map((o) => ({ val: o.value, txt: o.textContent }));
-      const countEl = document.querySelector('#mix-gen-count');
-      if (countEl) {
-        countEl.value = '1';
-        countEl.dispatchEvent(new Event('change', { bubbles: true }));
-      }
-      document.querySelector('#btn-generate-candidates').click();
-      await new Promise((r) => setTimeout(r, 250));
-
-      const quoteTextBefore = document.querySelector('#gen-quote-text')?.textContent || '';
-      const overflow1280 = document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-
-      const genDisabled = Boolean(document.querySelector('#btn-generate')?.disabled);
-      document.querySelector('#btn-generate').click();
-      await new Promise((r) => setTimeout(r, 600));
-      const bannerAfter = document.querySelector('#trial-status-text')?.textContent || '';
-      const toastText = document.querySelector('#toast-region')?.textContent || '';
-      const tasksRes = await (await fetch('/api/v1/prompts/tasks')).json();
-
-      return { bannerVisible, bannerBefore, bannerAfter, yirBarHidden, resOpts, quoteTextBefore, overflow1280, genDisabled, toastText, firstTask: tasksRes?.data?.items?.[0] || null };
-    `);
-
-    assert.equal(trialUi.bannerVisible, true, "Trial status banner must be visible for trial user");
-    assert.ok(trialUi.bannerBefore.includes("10/10"), `Expected 10/10 quota in banner, got: ${trialUi.bannerBefore}`);
-    assert.equal(trialUi.yirBarHidden, true, "Admin Yir balance bar must stay hidden for trial user");
-    assert.equal(trialUi.resOpts.length, 1, "Trial user resolution must be locked to 1K only");
-    assert.equal(trialUi.resOpts[0].val, "1K");
-    assert.ok(trialUi.quoteTextBefore.includes("10"), `Quote text must show trial free quota, got: ${trialUi.quoteTextBefore}`);
-    assert.ok(!trialUi.quoteTextBefore.includes("$"), `Quote text must NOT show USD pricing for trial user: ${trialUi.quoteTextBefore}`);
-    assert.ok(trialUi.bannerAfter.includes("9/10"), `Expected quota to decrement to 9/10 after 1 image (genDisabled=${trialUi.genDisabled}, task=${JSON.stringify(trialUi.firstTask?.status)}:${trialUi.firstTask?.errorMessage}), got: ${trialUi.bannerAfter}`);
-    assert.equal(trialUi.overflow1280, false, "Zero horizontal overflow at 1280x790");
-
-    // 4. Narrow viewport 720x520 overflow check
-    await browser.setViewport(720, 520);
-    const overflow720 = await browser.evalJs(`
-      await new Promise((r) => setTimeout(r, 100));
-      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-    `);
-    assert.equal(overflow720, false, "Zero horizontal overflow at 720x520 for trial user");
-
-    // 5. Admin logs back in and one-click upgrades trial user to permanent member
-    app.store.db.prepare("UPDATE email_otps SET created_at = created_at - 120000 WHERE email = ?").run("admin@trial-ui.cn");
-    await browser.setViewport(1280, 790);
-    await browser.evalJs(`
-      const sess = await (await fetch('/api/v1/account/session')).json();
-      await fetch('/api/v1/account/logout', { method: 'POST', headers: { 'X-CSRF-Token': sess.data.csrf } });
-    `);
-    await browser.navigate(url);
-    await browser.evalJs(`
-      document.querySelector('#btn-guest-open-auth').click();
-      const emailInput = document.querySelector('#otp-email');
-      emailInput.value = 'admin@trial-ui.cn';
-      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
-      document.querySelector('#btn-send-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 250));
-    const adminOtp2 = sentMails.at(-1)?.code || "";
-    await browser.evalJs(`
-      const code = ${JSON.stringify(adminOtp2)};
-      const boxes = Array.from(document.querySelectorAll('.otp-digit-box'));
-      boxes.forEach((b, i) => {
-        b.value = code[i] || '';
-        b.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      document.querySelector('#btn-verify-otp').click();
-    `);
-    await new Promise((r) => setTimeout(r, 350));
-
-    const upgradeCheck = await browser.evalJs(`
-      document.querySelector('.tab-btn[data-tab="admin"]').click();
-      await new Promise((r) => setTimeout(r, 200));
-      document.querySelector('#btn-admin-tab-invites').click();
-      await new Promise((r) => setTimeout(r, 300));
-      const rows = Array.from(document.querySelectorAll('#admin-users-list .list-row'));
-      const trialRow = rows.find((r) => r.textContent.includes('buyer@trial-ui.cn'));
-      const hadUpgradeBtn = Boolean(trialRow?.querySelector('.btn-usr-upgrade') && !trialRow.querySelector('.btn-usr-upgrade').hidden);
-      const hadExtendBtn = Boolean(trialRow?.querySelector('.btn-usr-extend') && !trialRow.querySelector('.btn-usr-extend').hidden);
-      trialRow?.querySelector('.btn-usr-upgrade')?.click();
-      await new Promise((r) => setTimeout(r, 350));
-      const afterRow = Array.from(document.querySelectorAll('#admin-users-list .list-row')).find((r) => r.textContent.includes('buyer@trial-ui.cn'));
-      return {
-        hadUpgradeBtn,
-        hadExtendBtn,
-        roleAfter: afterRow?.querySelector('.usr-role')?.textContent?.trim() || '',
-      };
-    `);
-    assert.equal(upgradeCheck.hadUpgradeBtn, true);
-    assert.equal(upgradeCheck.hadExtendBtn, true);
-    assert.equal(upgradeCheck.roleAfter, "MEMBER", "One-click upgrade must convert trial user to MEMBER");
-
-    assert.deepEqual(browser.pageErrors, []);
-    assert.deepEqual(browser.consoleErrors, []);
-  } finally {
-    if (browser) await browser.close();
-    await app.close();
-    fs.rmSync(dataDir, { recursive: true, force: true });
-  }
-});
 
 test("browser UI: Collection Planner keyed DOM continuity, single-row swap & multi-wave expansion at 1280x790 and 720x520", async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-planner-"));

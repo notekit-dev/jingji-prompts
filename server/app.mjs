@@ -63,10 +63,10 @@ const REGISTRATION_RULES = {
     {
       key: "email-otp",
       important: true,
-      title: { zh: "2. 邮箱验证码免密登录与设备上限", en: "2. Passwordless Email Login & Device Limit" },
+      title: { zh: "2. 邮箱验证码登录", en: "2. Passwordless Email Login" },
       summary: {
-        zh: "使用 6 位邮箱验证码登录，首次验证成功后自动创建账号，同一邮箱最多同时保持 2 台设备在线。",
-        en: "Sign in with a 6-digit email code. Your first sign-in creates your account (up to 2 concurrent devices).",
+        zh: "使用 6 位邮箱验证码登录，首次验证成功后自动创建账号，普通成员可在多台设备登录。",
+        en: "Sign in with a 6-digit email code. Your first sign-in creates your account.",
       },
       details: {
         zh: "验证码仅限本人登录使用，请勿转发或用于自动化批量抓取。",
@@ -248,17 +248,6 @@ export async function createApp(overrides = {}) {
   }
   /* ONLINE_ONLY_END */
 
-  let desktopAuth = null;
-  /* DESKTOP_ONLY_START */
-  if (config.mode === "desktop") {
-    if (typeof overrides.desktopAuthFactory === "function") {
-      desktopAuth = overrides.desktopAuthFactory(config, { fetchImpl: overrides.fetchImpl || fetch });
-    } else {
-      const { createDesktopAuthService } = await import("./desktop-auth.mjs");
-      desktopAuth = createDesktopAuthService(config, { fetchImpl: overrides.fetchImpl || fetch });
-    }
-  }
-  /* DESKTOP_ONLY_END */
 
   const guestLikeIpHits = new Map();
   const guestLikeIpEntryMap = new Map();
@@ -514,7 +503,7 @@ export async function createApp(overrides = {}) {
   }
 
   function getRequestContext(req) {
-    if (config.mode === "local") {
+    if (config.mode === "local" || config.mode === "desktop") {
       return {
         authenticated: true,
         viaBearer: false,
@@ -535,39 +524,6 @@ export async function createApp(overrides = {}) {
         },
       };
     }
-    /* DESKTOP_ONLY_START */
-    if (config.mode === "desktop") {
-      const snap = desktopAuth ? desktopAuth.getSnapshot() : { authenticated: false, user: null, offline: false, reason: "" };
-      if (!snap.authenticated || !snap.user) {
-        return {
-          authenticated: false,
-          viaBearer: false,
-          userKey: "",
-          user: null,
-          csrfToken: "",
-          desktopAuth: snap,
-          capabilities: {
-            canManage: false,
-            canGenerate: false,
-            canManageInvites: false,
-          },
-        };
-      }
-      return {
-        authenticated: true,
-        viaBearer: false,
-        userKey: "local",
-        user: snap.user,
-        csrfToken: "",
-        desktopAuth: snap,
-        capabilities: {
-          canManage: true,
-          canGenerate: true,
-          canManageInvites: false,
-        },
-      };
-    }
-    /* DESKTOP_ONLY_END */
     /* ONLINE_ONLY_START */
     const bearer = extractBearerToken(req);
     const cookies = bearer ? {} : parseCookies(req.headers.cookie);
@@ -588,7 +544,6 @@ export async function createApp(overrides = {}) {
       };
     }
     const isAdmin = session.user.role === "admin";
-    const isTrial = session.user.role === "trial";
     return {
       authenticated: true,
       viaBearer: Boolean(bearer),
@@ -597,10 +552,8 @@ export async function createApp(overrides = {}) {
       csrfToken: session.csrfToken,
       capabilities: {
         canManage: isAdmin,
-        canGenerate: isAdmin || isTrial,
+        canGenerate: isAdmin,
         canManageInvites: false,
-        isTrial,
-        guestPublicCatalogOnly: isTrial,
       },
     };
     /* ONLINE_ONLY_END */
@@ -804,27 +757,6 @@ export async function createApp(overrides = {}) {
 
     // Account session & registration rules (works across local, online & desktop modes)
     if (pathname === "/api/v1/account/session" && method === "GET") {
-      /* DESKTOP_ONLY_START */
-      if (config.mode === "desktop" && desktopAuth) {
-        const forceVerify = url.searchParams.get("verify") === "1";
-        await desktopAuth.verifyRemoteSession({ force: forceVerify });
-        const freshCtx = getRequestContext(req);
-        return sendJson(res, 200, {
-          ok: true,
-          data: {
-            mode: config.mode,
-            siteName: config.siteName,
-            supportEmail: config.supportEmail,
-            icpRecord: config.icpRecord,
-            officialSiteUrl: freshCtx.desktopAuth?.officialSiteUrl || config.officialSiteUrl || "",
-            desktopAuth: freshCtx.desktopAuth || null,
-            capabilities: freshCtx.capabilities,
-            user: freshCtx.user,
-            csrf: "",
-          },
-        });
-      }
-      /* DESKTOP_ONLY_END */
       return sendJson(res, 200, {
         ok: true,
         data: {
@@ -844,57 +776,6 @@ export async function createApp(overrides = {}) {
       return sendJson(res, 200, { ok: true, data: REGISTRATION_RULES });
     }
 
-    /* DESKTOP_ONLY_START */
-    if (config.mode === "desktop" && desktopAuth) {
-      if (pathname === "/api/v1/account/email-otp/request" && method === "POST") {
-        const body = await readJsonBody(req);
-        const result = await desktopAuth.requestOtp({ email: body.email, locale: body.locale });
-        return sendJson(res, 200, { ok: true, data: result });
-      }
-      if (pathname === "/api/v1/account/email-otp/verify" && method === "POST") {
-        const body = await readJsonBody(req);
-        const result = await desktopAuth.verifyOtp({
-          email: body.email,
-          code: body.code,
-          locale: body.locale,
-        });
-        return sendJson(res, 200, {
-          ok: true,
-          data: {
-            user: result.user,
-            csrf: "",
-            isNewUser: result.isNewUser,
-            officialSiteUrl: result.desktopAuth?.officialSiteUrl || config.officialSiteUrl || "",
-            desktopAuth: result.desktopAuth,
-            capabilities: {
-              canManage: true,
-              canGenerate: true,
-              canManageInvites: false,
-            },
-          },
-        });
-      }
-      if (pathname === "/api/v1/account/logout" && method === "POST") {
-        const result = await desktopAuth.logout();
-        return sendJson(res, 200, { ok: true, data: result });
-      }
-      if (pathname === "/api/v1/desktop/auth/recheck" && method === "POST") {
-        const snap = await desktopAuth.verifyRemoteSession({ force: true });
-        return sendJson(res, 200, {
-          ok: true,
-          data: {
-            authenticated: snap.authenticated,
-            user: snap.user,
-            desktopAuth: snap,
-            officialSiteUrl: snap.officialSiteUrl || config.officialSiteUrl || "",
-            capabilities: snap.authenticated
-              ? { canManage: true, canGenerate: true, canManageInvites: false }
-              : { canManage: false, canGenerate: false, canManageInvites: false },
-          },
-        });
-      }
-    }
-    /* DESKTOP_ONLY_END */
 
     /* ONLINE_ONLY_START */
     if (config.mode === "online") {
@@ -932,13 +813,9 @@ export async function createApp(overrides = {}) {
           userAgent: req.headers["user-agent"] || "",
         });
         const isAdmin = result.user.role === "admin";
-        const isTrial = result.user.role === "trial";
         const isDesktopClient =
           String(req.headers["x-jingji-client"] || "").toLowerCase() === "desktop" || body.client === "desktop";
-        const trialExpiresAt = isTrial && result.user.expiresAt > 0 ? result.user.expiresAt : 0;
-        const effectiveExpiresAt = trialExpiresAt
-          ? Math.min(Date.now() + config.sessionTtlMs, trialExpiresAt)
-          : Date.now() + config.sessionTtlMs;
+        const effectiveExpiresAt = Date.now() + config.sessionTtlMs;
         const cookie = makeCookieHeader(SESSION_COOKIE, result.sessionToken, {
           maxAgeSec: Math.max(60, Math.round((effectiveExpiresAt - Date.now()) / 1000)),
           secure: config.cookieSecure,
@@ -949,10 +826,8 @@ export async function createApp(overrides = {}) {
           isNewUser: result.isNewUser,
           capabilities: {
             canManage: isAdmin,
-            canGenerate: isAdmin || isTrial,
+            canGenerate: isAdmin,
             canManageInvites: false,
-            isTrial,
-            guestPublicCatalogOnly: isTrial,
           },
         };
         if (isDesktopClient) {
@@ -1058,20 +933,12 @@ export async function createApp(overrides = {}) {
       requireCsrf(req, ctx);
     }
 
-    // Media serving (protected in desktop mode; in online mode allows full members, or guest-public/own-task/published-recipe media for guests & trial users)
+    // Media serving (local library or online member access; guests can view public media)
     if (pathname.startsWith("/api/media/") && method === "GET") {
       const id = decodeURIComponent(pathname.slice("/api/media/".length));
       if (!ctx.authenticated) {
         if (config.mode !== "online" || !store.isMediaGuestPublic(id)) {
           requireAuth(ctx);
-        }
-      } else if (config.mode === "online" && ctx.capabilities.guestPublicCatalogOnly) {
-        const allowed =
-          store.isMediaGuestPublic(id) ||
-          store.isMediaOwnedByTaskUser(id, ctx.userKey) ||
-          store.isMediaUsedByPublishedRecipe(id);
-        if (!allowed) {
-          return sendJson(res, 403, { ok: false, code: "TRIAL_CATALOG_RESTRICTED", message: "试用账号仅可查看公开精选与本人生成图，转为普通成员后可查看完整词库" });
         }
       }
       const variant = url.searchParams.get("variant") === "thumb" ? "thumb" : "original";
@@ -1099,20 +966,13 @@ export async function createApp(overrides = {}) {
 
     // ---------- PUBLIC / AUTHENTICATED PROMPTS CATALOG & STUDIO ----------
 
-    /* DESKTOP_ONLY_START */
-    if (config.mode === "desktop") {
-      requireAuth(ctx);
-    }
-    /* DESKTOP_ONLY_END */
 
     if (pathname === "/api/v1/prompts/studio-config" && method === "GET") {
       const baseCfg = ai.getStudioConfig();
-      const trialQuota = config.mode === "online" && ctx.capabilities.isTrial ? ctx.user?.trialQuota || null : null;
       return sendJson(res, 200, {
         ok: true,
         data: {
           ...baseCfg,
-          trialQuota,
         },
       });
     }
@@ -1204,7 +1064,6 @@ export async function createApp(overrides = {}) {
         ok: true,
         data: store.getFacets({
           includeDrafts: false,
-          guestPublicOnly: Boolean(config.mode === "online" && ctx.capabilities.guestPublicCatalogOnly),
           userKey: ctx.userKey,
         }),
       });
@@ -1239,19 +1098,15 @@ export async function createApp(overrides = {}) {
       }
       const params = Object.fromEntries(url.searchParams.entries());
       const includeDrafts = ctx.capabilities.canManage && params.moderationStatus === "pending";
-      const trialPublicOnly = Boolean(config.mode === "online" && ctx.capabilities.guestPublicCatalogOnly);
       const result = store.listEntries(params, ctx.userKey, {
         includeDrafts,
         includePrompt: true,
         includePartStats: ctx.capabilities.canManage,
-        guestPublicOnly: trialPublicOnly,
       });
-      const gpCounts = trialPublicOnly ? store.countGuestPublicEntries() : null;
       return sendJson(res, 200, {
         ok: true,
         data: {
           total: result.total,
-          ...(gpCounts ? { guestPublicCount: gpCounts.guestPublicCount, totalApprovedCount: gpCounts.totalApprovedCount } : {}),
           items: result.items.map(enrichEntry),
         },
       });
@@ -1340,7 +1195,6 @@ export async function createApp(overrides = {}) {
       const item = store.getEntry(entryId, ctx.userKey, {
         includeDrafts: ctx.capabilities.canManage,
         includePartStats: ctx.capabilities.canManage,
-        guestPublicOnly: Boolean(config.mode === "online" && ctx.capabilities.guestPublicCatalogOnly),
       });
       if (!item) return sendJson(res, 404, { ok: false, code: "NOT_FOUND", message: "条目不存在", error: "条目不存在" });
       return sendJson(res, 200, { ok: true, data: enrichEntry(item) });
@@ -1355,21 +1209,14 @@ export async function createApp(overrides = {}) {
       return sendJson(res, 201, { ok: true, data: enrichEntry(created) });
     }
 
-    // ---------- AI TASKS (Local user, Online Admin, OR Online Trial with strict quota & owner isolation) ----------
-
-    const taskScopeOwner = config.mode === "online" && ctx.capabilities.isTrial ? ctx.userKey : "";
-    const ensureTaskOwnerAccess = (taskRow) => {
-      if (!taskRow) return null;
-      if (taskScopeOwner && taskRow.ownerUserKey !== taskScopeOwner) return null;
-      return taskRow;
-    };
+    // ---------- AI TASKS ----------
 
     if (pathname === "/api/v1/prompts/tasks" && method === "GET") {
       requireGenerate(ctx);
       const limit = Number(url.searchParams.get("limit") || 40);
       const offset = Number(url.searchParams.get("offset") || 0);
       const filter = String(url.searchParams.get("filter") || "all").trim();
-      const result = store.listTasks({ limit, offset, filter, ownerUserKey: taskScopeOwner });
+      const result = store.listTasks({ limit, offset, filter });
       return sendJson(res, 200, {
         ok: true,
         data: {
@@ -1377,9 +1224,6 @@ export async function createApp(overrides = {}) {
           allTotal: result.allTotal,
           hasActive: result.hasActive,
           items: result.items.map(enrichTask),
-          ...(config.mode === "online" && ctx.capabilities.isTrial && auth
-            ? { trialQuota: auth.getUserById(ctx.user.id)?.trialQuota || ctx.user.trialQuota }
-            : {}),
         },
       });
     }
@@ -1387,29 +1231,11 @@ export async function createApp(overrides = {}) {
     if (pathname === "/api/v1/prompts/tasks/image" && method === "POST") {
       requireGenerate(ctx);
       const body = await readJsonBody(req);
-      let items = Array.isArray(body.items) ? body.items : [];
-      let updatedTrialQuota = null;
-      let onTaskFailed = null;
-      if (config.mode === "online" && ctx.capabilities.isTrial && auth) {
-        // Trial accounts are locked to 1K resolution and billed atomically against their 10-image free quota
-        items = items.slice(0, 10).map((it) => ({ ...it, resolution: "1K" }));
-        const validCount = items.filter((it) => String(it?.prompt || "").trim()).length;
-        const replayed = body.idempotencyKey
-          ? store.findTasksByIdempotencyKey(body.idempotencyKey, taskScopeOwner)
-          : [];
-        if (!replayed.length && validCount > 0) {
-          updatedTrialQuota = auth.reserveTrialImageQuota(ctx.user.id, validCount);
-        } else {
-          updatedTrialQuota = auth.getUserById(ctx.user.id)?.trialQuota || ctx.user.trialQuota;
-        }
-        onTaskFailed = () => auth.refundTrialImageQuota(ctx.user.id, 1);
-      }
+      const items = Array.isArray(body.items) ? body.items : [];
       const result = ai.submitImageBatch({
         idempotencyKey: body.idempotencyKey,
         modelKey: body.modelKey,
         items,
-        ownerUserKey: taskScopeOwner,
-        onTaskFailed,
       });
       trackPromises(result.completions);
       return sendJson(res, 202, {
@@ -1417,7 +1243,6 @@ export async function createApp(overrides = {}) {
         data: {
           replayed: result.replayed,
           jobs: result.jobs.map(enrichTask),
-          ...(updatedTrialQuota ? { trialQuota: updatedTrialQuota } : {}),
         },
       });
     }
@@ -1470,7 +1295,7 @@ export async function createApp(overrides = {}) {
         let imageRefs = [];
 
         if (source === "tasks") {
-          const t = ensureTaskOwnerAccess(store.getTask(id));
+          const t = store.getTask(id);
           if (!t) continue;
           const p = t.params || {};
           title = String(p.title || t.title || "").trim() || `生成任务_${t.id.slice(-6)}`;
@@ -1534,63 +1359,31 @@ export async function createApp(overrides = {}) {
     if (pathname === "/api/v1/prompts/ai/plan-collection" && method === "POST") {
       requireGenerate(ctx);
       const body = await readJsonBody(req);
-      let updatedTrialQuota = null;
-      if (config.mode === "online" && ctx.capabilities.isTrial && auth) {
-        updatedTrialQuota = auth.reserveTrialAiQuota(ctx.user.id, 1);
-      }
-      try {
-        const result = await ai.planCollection({
-          subjectType: body.subjectType,
-          topic: body.topic,
-          count: body.count,
-          ratio: body.ratio,
-          theme: body.theme,
-          style: body.style,
-          recipeLabels: body.recipeLabels,
-          recipeSummary: body.recipeSummary,
-          existingTitles: body.existingTitles,
-          replaceIndex: body.replaceIndex,
-          existingRows: body.existingRows,
-        });
-        return sendJson(res, 200, {
-          ok: true,
-          data: {
-            ...result,
-            ...(updatedTrialQuota ? { trialQuota: updatedTrialQuota } : {}),
-          },
-        });
-      } catch (err) {
-        if (config.mode === "online" && ctx.capabilities.isTrial && auth && updatedTrialQuota) {
-          auth.refundTrialAiQuota(ctx.user.id, 1);
-        }
-        throw err;
-      }
+      const result = await ai.planCollection({
+        subjectType: body.subjectType,
+        topic: body.topic,
+        count: body.count,
+        ratio: body.ratio,
+        theme: body.theme,
+        style: body.style,
+        recipeLabels: body.recipeLabels,
+        recipeSummary: body.recipeSummary,
+        existingTitles: body.existingTitles,
+        replaceIndex: body.replaceIndex,
+        existingRows: body.existingRows,
+      });
+      return sendJson(res, 200, { ok: true, data: result });
     }
 
     if (pathname === "/api/v1/prompts/tasks/agent" && method === "POST") {
       requireGenerate(ctx);
       const body = await readJsonBody(req);
-      let updatedTrialQuota = null;
-      let onTaskFailed = null;
-      if (config.mode === "online" && ctx.capabilities.isTrial && auth) {
-        const replayed = body.idempotencyKey
-          ? store.findTasksByIdempotencyKey(body.idempotencyKey, taskScopeOwner)
-          : [];
-        if (!replayed.length) {
-          updatedTrialQuota = auth.reserveTrialAiQuota(ctx.user.id, 1);
-        } else {
-          updatedTrialQuota = auth.getUserById(ctx.user.id)?.trialQuota || ctx.user.trialQuota;
-        }
-        onTaskFailed = () => auth.refundTrialAiQuota(ctx.user.id, 1);
-      }
       const result = ai.submitAgentTask({
         idempotencyKey: body.idempotencyKey,
         mode: body.mode,
         prompt: body.prompt,
         goal: body.goal,
         count: body.count,
-        ownerUserKey: taskScopeOwner,
-        onTaskFailed,
       });
       trackPromises(result.completions);
       return sendJson(res, 202, {
@@ -1598,7 +1391,6 @@ export async function createApp(overrides = {}) {
         data: {
           replayed: result.replayed,
           jobs: result.jobs.map(enrichTask),
-          ...(updatedTrialQuota ? { trialQuota: updatedTrialQuota } : {}),
         },
       });
     }
@@ -1607,27 +1399,15 @@ export async function createApp(overrides = {}) {
     if (taskRetryMatch && method === "POST") {
       requireGenerate(ctx);
       const id = decodeURIComponent(taskRetryMatch[1]);
-      const existingTask = ensureTaskOwnerAccess(store.getTask(id));
+      const existingTask = store.getTask(id);
       if (!existingTask) return sendJson(res, 404, { ok: false, code: "NOT_FOUND", message: "任务不存在" });
-      let updatedTrialQuota = null;
-      let onTaskFailed = null;
-      if (config.mode === "online" && ctx.capabilities.isTrial && auth && existingTask.status !== "queued" && existingTask.status !== "running" && existingTask.status !== "succeeded") {
-        if (existingTask.mode === "image") {
-          updatedTrialQuota = auth.reserveTrialImageQuota(ctx.user.id, 1);
-          onTaskFailed = () => auth.refundTrialImageQuota(ctx.user.id, 1);
-        } else {
-          updatedTrialQuota = auth.reserveTrialAiQuota(ctx.user.id, 1);
-          onTaskFailed = () => auth.refundTrialAiQuota(ctx.user.id, 1);
-        }
-      }
-      const result = ai.retryTask(id, { onTaskFailed });
+      const result = ai.retryTask(id);
       trackPromises(result.completions);
       return sendJson(res, 202, {
         ok: true,
         data: {
           replayed: result.replayed,
           job: enrichTask(result.job),
-          ...(updatedTrialQuota ? { trialQuota: updatedTrialQuota } : {}),
         },
       });
     }
@@ -1636,7 +1416,7 @@ export async function createApp(overrides = {}) {
     if (taskCancelMatch && method === "POST") {
       requireGenerate(ctx);
       const id = decodeURIComponent(taskCancelMatch[1]);
-      if (!ensureTaskOwnerAccess(store.getTask(id))) {
+      if (!store.getTask(id)) {
         return sendJson(res, 404, { ok: false, code: "NOT_FOUND", message: "任务不存在" });
       }
       const updated = store.cancelTask(id);
@@ -1648,7 +1428,7 @@ export async function createApp(overrides = {}) {
     if (singleTaskMatch) {
       requireGenerate(ctx);
       const id = decodeURIComponent(singleTaskMatch[1]);
-      if (!ensureTaskOwnerAccess(store.getTask(id))) {
+      if (!store.getTask(id)) {
         return sendJson(res, 404, { ok: false, code: "NOT_FOUND", message: "任务不存在" });
       }
       if (method === "GET") {
@@ -2001,12 +1781,10 @@ export async function createApp(overrides = {}) {
       if (userPatchMatch && method === "PATCH") {
         const body = await readJsonBody(req);
         const uid = Number(userPatchMatch[1]);
-        const updated =
-          body.action === "upgrade"
-            ? auth.upgradeTrialUser(uid)
-            : body.action === "extend"
-              ? auth.extendTrialUser(uid, body.extraHours || 24)
-              : auth.setUserStatus(uid, body.status);
+        if (body.action || !["active", "disabled"].includes(body.status)) {
+          return sendJson(res, 400, { ok: false, code: "INVALID_STATUS", message: "请选择有效的账号状态" });
+        }
+        const updated = auth.setUserStatus(uid, body.status);
         return sendJson(res, 200, { ok: true, data: { user: updated } });
       }
     }
@@ -2021,6 +1799,9 @@ export async function createApp(overrides = {}) {
         return sendJson(res, 403, { ok: false, code: "FORBIDDEN_HOST", message: "仅允许本机回环访问", error: "仅允许本机回环访问" });
       }
       const url = new URL(req.url || "/", `http://${req.headers.host || "127.0.0.1"}`);
+      if (config.mode === "desktop" && req.headers.origin && req.headers.origin !== url.origin) {
+        return sendJson(res, 403, { ok: false, code: "FORBIDDEN_ORIGIN", message: "仅允许本机工作台访问" });
+      }
       if (url.pathname.startsWith("/api/")) {
         await handleApi(req, res, url);
       } else {
@@ -2051,22 +1832,12 @@ export async function createApp(overrides = {}) {
         resolve();
       });
     });
-    /* DESKTOP_ONLY_START */
-    if (desktopAuth) {
-      desktopAuth.startBackgroundChecks();
-    }
-    /* DESKTOP_ONLY_END */
     const addr = server.address();
     const actualPort = typeof addr === "object" && addr ? addr.port : config.port;
     return { host: config.host, port: actualPort, url: `http://${config.host}:${actualPort}` };
   }
 
   async function close() {
-    /* DESKTOP_ONLY_START */
-    if (desktopAuth) {
-      desktopAuth.stopBackgroundChecks();
-    }
-    /* DESKTOP_ONLY_END */
     if (pendingTasks.size > 0) {
       await Promise.allSettled([...pendingTasks]);
     }
@@ -2074,5 +1845,5 @@ export async function createApp(overrides = {}) {
     store.close();
   }
 
-  return { server, config, store, auth, desktopAuth, ai, analytics, start, close };
+  return { server, config, store, auth, ai, analytics, start, close };
 }

@@ -45,7 +45,7 @@ function buildInstallReadme(stats) {
     "源码本地版",
     "关闭工作台，在开源项目根目录运行 npm run import:catalog -- \"解压出来的素材包文件夹路径\"。",
     "",
-    "首次使用 Windows 可以直接下载「镜集完整版-win-x64.zip」，解压到新目录，双击镜集.exe，邮箱登录后就能浏览已装好的素材。",
+    "首次使用 Windows 可以直接下载「镜集完整版-win-x64.zip」，解压到新目录，双击镜集.exe，就能浏览已装好的素材。",
     "素材使用条件见同目录「素材包使用条款.txt」。",
   ].join("\r\n");
 }
@@ -337,7 +337,7 @@ try { $zip.Entries | ForEach-Object { $_.FullName } } finally { $zip.Dispose() }
     fs.copyFileSync(path.join(PACK_DIR, "素材包使用条款.txt"), path.join(desktop, "素材包使用条款.txt"));
     fs.writeFileSync(path.join(desktop, "先看这里.txt"), [
       "将本包完整解压到一个新的可写文件夹，然后双击「镜集.exe」。",
-      `首次使用邮箱验证码登录后，即可在本机浏览 ${stats.entries} 条设定、${stats.recipes} 套风格配方和 ${stats.parts} 条配件。`,
+      `启动后即可在本机浏览 ${stats.entries} 条设定、${stats.recipes} 套风格配方和 ${stats.parts} 条配件。`,
       "已有私库请下载独立素材包并运行其中的合并工具，保留原有数据。",
       "素材使用条件见「素材包使用条款.txt」，软件使用说明见「使用说明.txt」。",
     ].join("\r\n"), "utf8");
