@@ -2592,15 +2592,18 @@
           </div>
         </div>
 
-        <div class="modal-foot detail-modal-foot">
-          <div class="row-actions">
-            <button id="btn-task-modal-cancel" type="button" class="btn btn-danger btn-sm" hidden data-i18n="tasks.cancel"></button>
-            <button id="btn-task-modal-delete" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="tasks.delete"></button>
+        <div class="modal-foot detail-modal-foot task-detail-foot">
+          <div class="task-extra-group">
+            <button id="btn-task-more" type="button" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="task-extra-actions" data-i18n="tasks.moreActions"></button>
+            <div id="task-extra-actions" class="row-actions">
+              <button id="btn-task-learn" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.learnExtractBtn"></button>
+              <button id="btn-task-distill-recipe" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.distillRecipeFromItemBtn"></button>
+              <button id="btn-task-publish-catalog" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="tasks.publishToCatalog"></button>
+              <button id="btn-task-modal-delete" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="tasks.delete"></button>
+            </div>
           </div>
           <div class="row-actions">
-            <button id="btn-task-learn" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.learnExtractBtn"></button>
-            <button id="btn-task-distill-recipe" type="button" class="btn btn-ghost btn-sm" hidden data-i18n="admin.distillRecipeFromItemBtn"></button>
-            <button id="btn-task-publish-catalog" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="tasks.publishToCatalog"></button>
+            <button id="btn-task-modal-cancel" type="button" class="btn btn-danger btn-sm" hidden data-i18n="tasks.cancel"></button>
             <button id="btn-task-modal-retry" type="button" class="btn btn-primary btn-sm" hidden data-i18n="tasks.retry"></button>
             <button id="btn-task-download" type="button" class="btn btn-secondary btn-sm" hidden data-i18n="tasks.download"></button>
             <button id="btn-task-send-studio" type="button" class="btn btn-primary btn-sm" hidden data-i18n="catalog.sendToStudio"></button>

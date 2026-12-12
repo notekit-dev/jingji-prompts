@@ -150,7 +150,7 @@ async function launchBrowserSession() {
       await send("Page.addScriptToEvaluateOnNewDocument", { source });
     };
 
-    return { evalJs, setViewport, navigate, addInitScript, pageErrors, consoleErrors, close };
+    return { send, evalJs, setViewport, navigate, addInitScript, pageErrors, consoleErrors, close };
   } catch (err) {
     try {
       proc.kill();
@@ -161,6 +161,79 @@ async function launchBrowserSession() {
     throw err;
   }
 }
+
+test("phone task actions and touch zoom in the shared image viewer", async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-phone-detail-"));
+  const app = await createApp({ mode: "local", port: 0, dataDir, skipDotEnv: true });
+  let browser;
+  try {
+    const { url } = await app.start();
+    app.store.createTask({
+      mode: "image", status: "succeeded", imageId: "asset:multiview-character-three.webp",
+      params: { title: "三视图", category: "character", prompt: "同一角色的正面、侧面和背面。".repeat(80) },
+    });
+    browser = await launchBrowserSession();
+    await browser.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+    await browser.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    await browser.navigate(url + "/#tasks");
+    const waitFor = async (expr) => {
+      for (let i = 0; i < 80; i++) {
+        if (await browser.evalJs("return Boolean(" + expr + ");")) return;
+        await new Promise(r => setTimeout(r, 50));
+      }
+      assert.fail("Timed out waiting for " + expr);
+    };
+    await waitFor("document.querySelector('#tasks-grid .task-card .btn-task-detail')");
+    await browser.evalJs("document.querySelector('#tasks-grid .task-card .btn-task-detail').click();");
+    await waitFor("document.querySelector('#modal-task[open] #task-modal-img')?.naturalWidth");
+    const footer = () => browser.evalJs(`
+      const f = document.querySelector('.task-detail-foot');
+      const visible = [...f.querySelectorAll('button')].filter(b => b.offsetWidth);
+      return { ids: visible.map(b => b.id), rows: new Set(visible.map(b => Math.round(b.getBoundingClientRect().y))).size,
+        height: f.offsetHeight, open: document.querySelector('#btn-task-more').getAttribute('aria-expanded') };
+    `);
+    const phone = await footer();
+    assert.deepEqual(phone.ids, ["btn-task-more", "btn-task-download", "btn-task-send-studio"]);
+    assert.equal(phone.rows, 1);
+    assert.ok(phone.height < 75);
+    await browser.evalJs("document.querySelector('#btn-task-more').click();");
+    assert.ok((await footer()).ids.includes("btn-task-modal-delete"));
+    assert.ok((await footer()).ids.includes("btn-task-distill-recipe"));
+    for (const type of ["keyDown", "keyUp"]) {
+      await browser.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+    }
+    assert.equal((await footer()).open, "false");
+    assert.ok(await browser.evalJs("return document.querySelector('#modal-task').open;"));
+    await browser.evalJs("document.querySelector('#task-modal-img').click();");
+    await waitFor("document.querySelector('#modal-image-viewer[open] .iv-zoom-input')?.value");
+    const readZoom = () => browser.evalJs(`
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return parseInt(document.querySelector('.iv-zoom-input').value, 10);
+    `);
+    const fit = await readZoom();
+    const touch = (type, xs) => browser.send("Input.dispatchTouchEvent", {
+      type, touchPoints: xs.map((x, i) => ({ id: i + 1, x, y: 320 })),
+    });
+    await touch("touchStart", [150, 210]);
+    for (let d = 5; d <= 45; d += 5) await touch("touchMove", [150 - d, 210 + d]);
+    assert.ok(await readZoom() > fit * 2);
+    for (let d = 40; d >= 0; d -= 5) await touch("touchMove", [150 - d, 210 + d]);
+    const restored = await readZoom();
+    assert.ok(Math.abs(restored - fit) <= 1, `Reversing the pinch should return to ${fit}%, got ${restored}%`);
+    await touch("touchEnd", []);
+    assert.ok(await browser.evalJs("return document.querySelector('#modal-image-viewer').open;"));
+    await browser.evalJs("document.querySelector('.iv-close-btn').click();");
+    await browser.setViewport(1280, 790);
+    const desktop = await footer();
+    assert.ok(!desktop.ids.includes("btn-task-more"));
+    assert.ok(desktop.ids.includes("btn-task-learn") && desktop.ids.includes("btn-task-modal-delete"));
+    assert.deepEqual(browser.pageErrors, []);
+  } finally {
+    if (browser) await browser.close();
+    await app.close();
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
 
 test("browser UI: local mode dual-shell (left sidebar, Master Recipes, 12+5 layouts, provenance, Site AI Settings, continuity) at 1280x790 & 720x520", async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jingji-ui-v2-local-"));

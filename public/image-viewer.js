@@ -122,6 +122,7 @@ export function createImageViewer({ dialog, translate }) {
   let loadSeq = 0;
   let presetOpen = false;
   let stageDrag = null;
+  const stageTouches = new Map();
   let mapCanvasDrag = null;
   let mapHeaderDrag = null;
   let suppressNextBackdropClose = false;
@@ -648,7 +649,7 @@ export function createImageViewer({ dialog, translate }) {
     }
   }
 
-  function zoomTo(nextScale, cx, cy) {
+  function zoomTo(nextScale, cx, cy, shiftX = 0, shiftY = 0) {
     if (!natW || !natH) return;
     const rect = stage.getBoundingClientRect();
     const mx = (cx ?? rect.left + rect.width / 2) - rect.left - rect.width / 2;
@@ -662,8 +663,8 @@ export function createImageViewer({ dialog, translate }) {
     const oldPanY = panY;
     scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale));
     const k = scale / Math.max(prev, 0.0001);
-    panX = mx - (mx - panX) * k;
-    panY = my - (my - panY) * k;
+    panX = mx - (mx - panX) * k + shiftX;
+    panY = my - (my - panY) * k + shiftY;
     applyTransform();
     if (stageDrag) {
       stageDrag.x += panX - oldPanX;
@@ -716,6 +717,7 @@ export function createImageViewer({ dialog, translate }) {
     index = bounded;
     const item = items[index];
     const seq = ++loadSeq;
+    stageTouches.clear();
     stopStageDrag();
     closePresetMenu();
 
@@ -905,10 +907,17 @@ export function createImageViewer({ dialog, translate }) {
 
   // Left-drag or middle-drag panning on stage
   stage.addEventListener("pointerdown", (e) => {
-    suppressNextBackdropClose = false;
     const isMiddle = e.button === 1;
     if (e.button !== 0 && !isMiddle) return;
     if (e.target.closest("button, .iv-minimap, .iv-toolbar, .iv-topbar")) return;
+    if (e.pointerType === "touch" && natW && natH) {
+      // Track even at fit size so the second finger can start a pinch.
+      suppressNextBackdropClose = stageTouches.size > 0;
+      stageTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      stage.setPointerCapture(e.pointerId);
+      return;
+    }
+    suppressNextBackdropClose = false;
     if (isMiddle) e.preventDefault();
     if (!natW || !natH || !isOverflowing() || stageDrag) return;
 
@@ -932,6 +941,30 @@ export function createImageViewer({ dialog, translate }) {
     if (e.button === 1 && !e.target.closest("button, .iv-minimap")) e.preventDefault();
   });
   stage.addEventListener("pointermove", (e) => {
+    const previous = stageTouches.get(e.pointerId);
+    if (previous) {
+      const dx = e.clientX - previous.x;
+      const dy = e.clientY - previous.y;
+      if (stageTouches.size === 2) {
+        const [a, b] = stageTouches.values();
+        const other = a === previous ? b : a;
+        const oldSpan = Math.hypot(previous.x - other.x, previous.y - other.y);
+        const newSpan = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        if (oldSpan > 0 && newSpan > 0) {
+          // Preserve the image point under the midpoint as both fingers move.
+          zoomTo(scale * newSpan / oldSpan, (previous.x + other.x) / 2,
+            (previous.y + other.y) / 2, dx / 2, dy / 2);
+        }
+      } else if (stageTouches.size === 1 && isOverflowing() && (dx || dy)) {
+        panX += dx;
+        panY += dy;
+        suppressNextBackdropClose = true;
+        applyTransform();
+      }
+      previous.x = e.clientX;
+      previous.y = e.clientY;
+      return;
+    }
     if (!stageDrag || e.pointerId !== stageDrag.id) return;
     if (e.buttons && !(e.buttons & stageDrag.buttonMask)) {
       stopStageDrag();
@@ -945,6 +978,7 @@ export function createImageViewer({ dialog, translate }) {
     applyTransform();
   });
   const endStageDrag = (e) => {
+    if (stageTouches.delete(e.pointerId)) return;
     if (!stageDrag || e.pointerId !== stageDrag.id) return;
     if (stageDrag.moved) suppressNextBackdropClose = true;
     stopStageDrag();
@@ -1082,6 +1116,7 @@ export function createImageViewer({ dialog, translate }) {
   // Cleanup & focus restoration when dialog closes (via Escape, Close button, or backdrop)
   dialog.addEventListener("close", () => {
     ++loadSeq;
+    stageTouches.clear();
     stopStageDrag();
     mapCanvasDrag = null;
     mapHeaderDrag = null;

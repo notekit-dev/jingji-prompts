@@ -939,6 +939,7 @@ const els = {
   btnTaskCopyPrompt: $("btn-task-copy-prompt"),
   btnTaskModalCancel: $("btn-task-modal-cancel"),
   btnTaskModalDelete: $("btn-task-modal-delete"),
+  btnTaskMore: $("btn-task-more"),
   btnTaskModalRetry: $("btn-task-modal-retry"),
   taskModalFootMeta: $("task-modal-foot-meta"),
   btnTaskDownload: $("btn-task-download"),
@@ -14511,8 +14512,35 @@ for (const dlg of document.querySelectorAll("dialog.modal")) {
 }
 
 els.modalTask?.addEventListener("close", () => {
+  closeTaskExtraActions();
   taskTitleRenamer?.close();
 });
+
+function closeTaskExtraActions() {
+  els.btnTaskMore.setAttribute("aria-expanded", "false");
+}
+
+els.btnTaskMore.addEventListener("click", () => {
+  const open = els.btnTaskMore.getAttribute("aria-expanded") === "true";
+  els.btnTaskMore.setAttribute("aria-expanded", String(!open));
+});
+els.modalTask.addEventListener("click", (e) => {
+  if (!els.btnTaskMore.contains(e.target)) closeTaskExtraActions();
+});
+els.modalTask.addEventListener("focusout", (e) => {
+  if (e.relatedTarget && !e.relatedTarget.closest(".task-extra-group")) closeTaskExtraActions();
+});
+function dismissTaskExtraActions(e) {
+  if (els.btnTaskMore.getAttribute("aria-expanded") !== "true" || !els.btnTaskMore.offsetWidth) return;
+  e.preventDefault();
+  closeTaskExtraActions();
+  els.btnTaskMore.focus({ preventScroll: true });
+}
+els.modalTask.addEventListener("cancel", dismissTaskExtraActions);
+els.modalTask.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") dismissTaskExtraActions(e);
+});
+window.addEventListener("resize", closeTaskExtraActions);
 els.modalEntry?.addEventListener("close", () => {
   entryTitleRenamer?.close();
   revokeEntryLocalPreviewUrl();
